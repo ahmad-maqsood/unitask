@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="88" viewBox="0 0 360 88" role="img" aria-labelledby="t d">
+  <title id="t">Download the latest UniTask APK</title>
+  <desc id="d">Button that opens the latest UniTask release page on GitHub</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#4F46E5" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="6" y="4" width="348" height="72" rx="36" fill="url(#bg)"/>
+    <rect x="6" y="4" width="348" height="72" rx="36" fill="url(#shine)"/>
+    <rect x="6.75" y="4.75" width="346.5" height="70.5" rx="35.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
+  </g>
+
+  <!-- icon badge -->
+  <circle cx="48" cy="40" r="25" fill="#FFFFFF"/>
+  <!-- download arrow + tray -->
+  <path d="M48 26 V45" stroke="#4F46E5" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M39 37 L48 46 L57 37" stroke="#4F46E5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M37 53 H59" stroke="#4F46E5" stroke-width="5" stroke-linecap="round" fill="none"/>
+
+  <!-- text -->
+  <text x="88" y="38" fill="#FFFFFF" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="0.3">Download APK</text>
+  <text x="88" y="58" fill="#E0E7FF" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" letter-spacing="0.2">Latest release  ·  Android 7.0+  ·  Free</text>
+
+  <!-- chevron -->
+  <path d="M318 30 L330 40 L318 50" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-opacity="0.9"/>
+</svg>

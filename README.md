@@ -9,6 +9,12 @@
 Deadlines, timetable, reminders, personal tasks and study groups in a single application.
 No advertising. No tracking.
 
+<a href="https://github.com/ahmad-maqsood/unitask/releases/latest">
+  <img src="docs/assets/download-apk.svg" width="360" alt="Download the latest UniTask APK" />
+</a>
+
+<sub>[How to install](#installation) · [Release notes](https://github.com/ahmad-maqsood/unitask/releases/latest) · [All releases](https://github.com/ahmad-maqsood/unitask/releases)</sub>
+
 [![Release](https://img.shields.io/github/v/release/ahmad-maqsood/unitask?style=flat-square&color=4F46E5)](https://github.com/ahmad-maqsood/unitask/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ahmad-maqsood/unitask/total?style=flat-square&color=0D9488)](https://github.com/ahmad-maqsood/unitask/releases)
 [![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://www.android.com/)
@@ -18,12 +24,6 @@ No advertising. No tracking.
 [![Security scanning](https://img.shields.io/badge/security-scanning%20enabled-0D9488?style=flat-square&logo=github)](docs/SECURITY_SCANNING.md)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ahmad-maqsood/unitask/badge)](https://scorecard.dev/viewer/?uri=github.com/ahmad-maqsood/unitask)
 [![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/ahmad-maqsood/badge.svg)](https://hub.xerj.org/contributors/ahmad-maqsood)
-
-<a href="https://github.com/ahmad-maqsood/unitask/releases/latest">
-  <img src="docs/assets/download-apk.svg" width="340" alt="Download the latest UniTask APK" />
-</a>
-
-<sub>Not sure how to install it? See [Installation](#installation).</sub>
 
 [Overview](#overview) · [Screenshots](#screenshots) · [Installation](#installation) · [Building from source](#building-from-source) · [Features](#features) · [Architecture](#architecture) · [Privacy](#privacy-and-permissions) · [Security scanning](#security-scanning) · [Repository security](#repository-security) · [Limitations](#known-limitations) · [Support](#support)
 

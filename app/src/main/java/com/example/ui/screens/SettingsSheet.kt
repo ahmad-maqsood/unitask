@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -112,6 +113,7 @@ import com.example.ui.theme.AccentTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+internal const val SITE_URL = "https://ahmad-maqsood.github.io/unitask/"
 private const val SOURCE_CODE_URL = "https://github.com/ahmad-maqsood/unitask"
 private const val LATEST_RELEASE_URL = "https://github.com/ahmad-maqsood/unitask/releases/latest"
 internal const val REPORT_FORM_URL =
@@ -596,6 +598,27 @@ fun SettingsButton(
                                         testTag = "settings_features_row"
                                     )
                                     if (showFeatureGuide) FeatureGuideDialog(onDismiss = { showFeatureGuide = false })
+                                    SettingsRow(
+                                        icon = Icons.Default.Language,
+                                        title = stringResource(R.string.settings_website),
+                                        subtitle = "ahmad-maqsood.github.io/unitask",
+                                        onClick = {
+                                            try {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, SITE_URL.toUri()))
+                                            } catch (_: Exception) {
+                                                Toast.makeText(context, resources.getString(R.string.toast_no_app_can_open_this), Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        trailing = {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        },
+                                        testTag = "settings_website_row"
+                                    )
                                     SettingsRow(
                                         icon = Icons.Default.Code,
                                         title = stringResource(R.string.settings_source_code),

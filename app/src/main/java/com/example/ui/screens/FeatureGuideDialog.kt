@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.size
@@ -130,6 +133,7 @@ internal fun featureIcon(name: String): ImageVector? = when (name.trim().lowerca
 @Composable
 fun FeatureGuideDialog(onDismiss: () -> Unit, initialFeatureTitle: String? = null) {
     val features = FeatureGuide.all
+    val context = LocalContext.current
     val startIndex = remember(initialFeatureTitle) {
         features.indexOfFirst { it.title == initialFeatureTitle }
     }
@@ -214,6 +218,15 @@ fun FeatureGuideDialog(onDismiss: () -> Unit, initialFeatureTitle: String? = nul
                     }
                 }
             }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, SITE_URL.toUri()))
+                } catch (_: Exception) {
+                    Toast.makeText(context, context.getString(R.string.toast_no_app_can_open_this), Toast.LENGTH_SHORT).show()
+                }
+            }) { Text(stringResource(R.string.feature_guide_visit_website)) }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } }
     )

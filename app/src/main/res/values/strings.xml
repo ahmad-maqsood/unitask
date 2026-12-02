@@ -416,6 +416,7 @@
     <string name="feature_guide_learn_to_use_unitask">Learn to use UniTask</string>
     <string name="feature_guide_tap_a_feature_to_see">Tap a feature to see how to use it.</string>
     <string name="feature_guide_how_to_use">How to use</string>
+    <string name="feature_guide_visit_website">Visit website</string>
     <string name="feature_guide_collapse">Collapse</string>
     <string name="feature_guide_expand">Expand</string>
     <!-- FindInNote.kt -->
@@ -746,6 +747,7 @@
     <string name="settings_daily_summary">Daily summary</string>
     <string name="settings_summary_time">Summary time</string>
     <string name="settings_step_by_step_help_for">Step by step help for every feature</string>
+    <string name="settings_website">Website</string>
     <string name="settings_source_code">Source code</string>
     <string name="settings_latest_release">Latest release</string>
     <string name="settings_open_the_newest_version_on">Open the newest version on GitHub</string>

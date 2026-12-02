@@ -387,6 +387,7 @@
     <string name="feature_guide_learn_to_use_unitask">UniTask استعمال کرنا سیکھیں</string>
     <string name="feature_guide_tap_a_feature_to_see">استعمال کا طریقہ دیکھنے کے لیے کسی فیچر پر ٹیپ کریں۔</string>
     <string name="feature_guide_how_to_use">استعمال کا طریقہ</string>
+    <string name="feature_guide_visit_website">ویب سائٹ دیکھیں</string>
     <string name="feature_guide_collapse">سمیٹیں</string>
     <string name="feature_guide_expand">پھیلائیں</string>
     <string name="find_in_note_find_in_note">نوٹ میں تلاش کریں</string>
@@ -690,6 +691,7 @@
     <string name="settings_daily_summary">روزانہ خلاصہ</string>
     <string name="settings_summary_time">خلاصے کا وقت</string>
     <string name="settings_step_by_step_help_for">ہر فیچر کے لیے قدم بہ قدم مدد</string>
+    <string name="settings_website">ویب سائٹ</string>
     <string name="settings_source_code">سورس کوڈ</string>
     <string name="settings_latest_release">تازہ ترین ریلیز</string>
     <string name="settings_open_the_newest_version_on">GitHub پر نیا ترین ورژن کھولیں</string>

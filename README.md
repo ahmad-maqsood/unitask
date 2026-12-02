@@ -19,7 +19,11 @@ No advertising. No tracking.
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ahmad-maqsood/unitask/badge)](https://scorecard.dev/viewer/?uri=github.com/ahmad-maqsood/unitask)
 [![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/ahmad-maqsood/badge.svg)](https://hub.xerj.org/contributors/ahmad-maqsood)
 
-[**Download the latest APK**](https://github.com/ahmad-maqsood/unitask/releases/latest)
+<a href="https://github.com/ahmad-maqsood/unitask/releases/latest">
+  <img src="docs/assets/download-apk.svg" width="340" alt="Download the latest UniTask APK" />
+</a>
+
+<sub>Not sure how to install it? See [Installation](#installation).</sub>
 
 [Overview](#overview) · [Screenshots](#screenshots) · [Installation](#installation) · [Building from source](#building-from-source) · [Features](#features) · [Architecture](#architecture) · [Privacy](#privacy-and-permissions) · [Security scanning](#security-scanning) · [Repository security](#repository-security) · [Limitations](#known-limitations) · [Support](#support)
 

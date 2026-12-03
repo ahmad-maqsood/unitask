@@ -14,6 +14,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -145,6 +155,18 @@ fun TaskCard(
         animationSpec = androidx.compose.animation.core.tween(250),
         label = "task_card_color"
     )
+    // Finishing a task settles the card: it sinks flat, and the title fades to its muted colour
+    // while the line goes through it.
+    val cardElevation by animateDpAsState(
+        targetValue = if (isCompleted) 0.dp else 2.dp,
+        animationSpec = tween(250),
+        label = "task_card_elevation"
+    )
+    val titleColor by animateColorAsState(
+        targetValue = if (isCompleted) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(250),
+        label = "task_title_color"
+    )
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -153,7 +175,7 @@ fun TaskCard(
             .clickable { onEditClick(task) },
         shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = cardColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 0.dp else 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = cardElevation)
     ) {
         Row(
             modifier = Modifier
@@ -178,7 +200,7 @@ fun TaskCard(
                             fontWeight = FontWeight.SemiBold,
                             textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
                         ),
-                        color = if (isCompleted) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface,
+                        color = titleColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -433,11 +455,15 @@ fun TaskCard(
                                             text = item.text,
                                             style = MaterialTheme.typography.bodySmall,
                                             textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
-                                            color = if (item.checked) {
-                                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            },
+                                            color = animateColorAsState(
+                                                targetValue = if (item.checked) {
+                                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                                animationSpec = tween(200),
+                                                label = "checklist_text_color"
+                                            ).value,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false)
@@ -747,11 +773,14 @@ fun StatusToggleChip(
 
     val actionDescription = if (isDone) stringResource(R.string.deadline_task_cards_mark_not_done) else stringResource(R.string.deadline_task_cards_mark_done)
     val haptics = rememberAppHaptics()
+    // The colours glide between states, and the icon and label pop in when the state changes.
+    val animatedBg by animateColorAsState(bgColor, tween(220), label = "status_chip_bg")
+    val animatedText by animateColorAsState(textColor, tween(220), label = "status_chip_text")
 
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = bgColor,
-        contentColor = textColor,
+        color = animatedBg,
+        contentColor = animatedText,
         modifier = Modifier
             .testTag(testTag)
             .clip(RoundedCornerShape(20.dp))
@@ -770,16 +799,32 @@ fun StatusToggleChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = actionDescription,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold
-            )
+            AnimatedContent(
+                targetState = isDone,
+                transitionSpec = {
+                    (fadeIn(tween(160, delayMillis = 40)) +
+                        scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), initialScale = 0.6f)) togetherWith
+                        fadeOut(tween(90))
+                },
+                label = "status_chip_content"
+            ) { done ->
+                // Taken from `done`, so the state that is fading out keeps its own icon and label.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                        contentDescription = actionDescription,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (done) stringResource(R.string.task_status_done) else stringResource(R.string.task_status_pending),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
     }
 }

@@ -130,6 +130,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.scaleOut
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -1243,6 +1247,13 @@ private fun androidx.compose.foundation.layout.RowScope.MainNavBarItem(
     // A glowing dot with no number, for tabs that only need to say "look here" (overdue tasks).
     showDot: Boolean = false
 ) {
+    // The icon gives a small springy pop when its tab is picked, on top of the indicator
+    // animation the bar already has.
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.14f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "nav_icon_scale"
+    )
     NavigationBarItem(
         selected = selected,
         onClick = onClick,
@@ -1256,7 +1267,7 @@ private fun androidx.compose.foundation.layout.RowScope.MainNavBarItem(
         ),
         icon = {
             if (showDot) {
-                Box {
+                Box(modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale }) {
                     Icon(
                         imageVector = icon,
                         contentDescription = stringResource(R.string.main_overdue_tasks, label),
@@ -1271,6 +1282,7 @@ private fun androidx.compose.foundation.layout.RowScope.MainNavBarItem(
                 }
             } else {
                 BadgedBox(
+                    modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
                     badge = {
                         if (count > 0) {
                             Badge(

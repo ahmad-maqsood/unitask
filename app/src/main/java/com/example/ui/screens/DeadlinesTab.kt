@@ -365,6 +365,7 @@ fun DeadlinesTab(
         if (showGetStarted) {
             item(key = "get_started_card") {
                 val cardContext = LocalContext.current
+                val noAppMessage = stringResource(R.string.toast_no_app_can_open_this)
                 var showHelpGuide by rememberSaveable { mutableStateOf(false) }
                 GetStartedCard(
                     done = getStartedShown,
@@ -378,7 +379,7 @@ fun DeadlinesTab(
                         try {
                             cardContext.startActivity(Intent(Intent.ACTION_VIEW, SITE_URL.toUri()))
                         } catch (_: Exception) {
-                            Toast.makeText(cardContext, cardContext.getString(R.string.toast_no_app_can_open_this), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(cardContext, noAppMessage, Toast.LENGTH_SHORT).show()
                         }
                     }
                 )

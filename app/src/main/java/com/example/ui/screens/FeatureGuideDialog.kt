@@ -134,6 +134,7 @@ internal fun featureIcon(name: String): ImageVector? = when (name.trim().lowerca
 fun FeatureGuideDialog(onDismiss: () -> Unit, initialFeatureTitle: String? = null) {
     val features = FeatureGuide.all
     val context = LocalContext.current
+    val noAppMessage = stringResource(R.string.toast_no_app_can_open_this)
     val startIndex = remember(initialFeatureTitle) {
         features.indexOfFirst { it.title == initialFeatureTitle }
     }
@@ -224,7 +225,7 @@ fun FeatureGuideDialog(onDismiss: () -> Unit, initialFeatureTitle: String? = nul
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, SITE_URL.toUri()))
                 } catch (_: Exception) {
-                    Toast.makeText(context, context.getString(R.string.toast_no_app_can_open_this), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
                 }
             }) { Text(stringResource(R.string.feature_guide_visit_website)) }
         },

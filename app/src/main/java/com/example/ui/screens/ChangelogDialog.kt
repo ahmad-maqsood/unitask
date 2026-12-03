@@ -58,6 +58,7 @@ private const val ALL_RELEASES_URL = "https://github.com/ahmad-maqsood/unitask/r
 @Composable
 fun ChangelogDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val noAppMessage = stringResource(R.string.toast_no_app_can_open_this)
     val installedVersion = remember { UpdateChecker.currentVersion(context) }
     var releases by remember { mutableStateOf<List<ReleaseNote>>(emptyList()) }
     var fetchedAt by remember { mutableLongStateOf(0L) }
@@ -130,7 +131,7 @@ fun ChangelogDialog(onDismiss: () -> Unit) {
         },
         dismissButton = {
             Row {
-                TextButton(onClick = { openUrl(context, ALL_RELEASES_URL) }) {
+                TextButton(onClick = { openUrl(context, ALL_RELEASES_URL, noAppMessage) }) {
                     Text(stringResource(R.string.changelog_all_releases))
                 }
                 TextButton(enabled = !loading, onClick = { refreshCount++ }) {
@@ -196,11 +197,11 @@ private fun ReleaseCard(release: ReleaseNote, installed: Boolean, isNew: Boolean
     }
 }
 
-private fun openUrl(context: Context, url: String) {
+private fun openUrl(context: Context, url: String, noAppMessage: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     } catch (_: Exception) {
-        Toast.makeText(context, context.getString(R.string.toast_no_app_can_open_this), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
     }
 }
 

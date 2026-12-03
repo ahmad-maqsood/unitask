@@ -127,6 +127,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 /** Builds the list of tiles shown in the More sheet. Search has its own top bar icon. */
@@ -578,11 +582,20 @@ fun MainScreen(
         },
         floatingActionButton = {
             // One plain button per tab that adds what the tab lists (Groups has its own buttons).
-            if (currentTab != MainTab.GROUPS) {
+            // It scales and fades in and out, and keeps the last tab's action while it leaves.
+            var fabTab by remember { mutableStateOf(MainTab.DEADLINES) }
+            if (currentTab != MainTab.GROUPS) fabTab = currentTab
+            AnimatedVisibility(
+                visible = currentTab != MainTab.GROUPS,
+                enter = scaleIn(animationSpec = tween(200, easing = LinearOutSlowInEasing), initialScale = 0.6f) +
+                    fadeIn(animationSpec = tween(160)),
+                exit = scaleOut(animationSpec = tween(140, easing = FastOutLinearInEasing), targetScale = 0.6f) +
+                    fadeOut(animationSpec = tween(120))
+            ) {
                 // A class needs a course and the class dialog cannot create one, so with no
                 // real courses yet the Timetable button starts with the course instead.
                 val hasRealCourses = allCourses.any { !it.isDeleted && !it.isMyTasksCourse() }
-                val fabDescription = when (currentTab) {
+                val fabDescription = when (fabTab) {
                     MainTab.DEADLINES -> stringResource(R.string.fab_add_assignment)
                     MainTab.TIMETABLE ->
                         if (hasRealCourses) stringResource(R.string.fab_add_class_slot)
@@ -592,7 +605,7 @@ fun MainScreen(
                 }
                 FloatingActionButton(
                     onClick = {
-                        when (currentTab) {
+                        when (fabTab) {
                             MainTab.DEADLINES -> viewModel.openAddTaskDialog()
                             MainTab.TIMETABLE ->
                                 if (hasRealCourses) viewModel.openAddSlotDialog() else viewModel.openAddCourseDialog()

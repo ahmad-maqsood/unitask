@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
@@ -161,6 +162,7 @@ fun SettingsButton(
         }
     }
     var showFeatureGuide by remember { mutableStateOf(false) }
+    var showChangelog by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
     var isChecking by remember { mutableStateOf(false) }
     var soundLabel by remember { mutableStateOf(NotificationSound.label(context)) }
@@ -661,6 +663,14 @@ fun SettingsButton(
                                         },
                                         testTag = "settings_latest_release_row"
                                     )
+                                    SettingsRow(
+                                        icon = Icons.Default.History,
+                                        title = stringResource(R.string.settings_changelog),
+                                        subtitle = stringResource(R.string.settings_changelog_summary),
+                                        onClick = { showChangelog = true },
+                                        testTag = "settings_changelog_row"
+                                    )
+                                    if (showChangelog) ChangelogDialog(onDismiss = { showChangelog = false })
                                     SettingsRow(
                                         icon = Icons.Default.BugReport,
                                         title = stringResource(R.string.crash_report_report_a_problem),

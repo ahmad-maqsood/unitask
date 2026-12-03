@@ -7,6 +7,9 @@ name: Build release APK
 # Tick "Prepare draft release" (on main, with a version) to get a draft release and a pull request
 # holding the version bump and the CHANGELOG entry.
 # Nothing is published and main is never modified by this workflow.
+# The draft release also gets a changelog.json (this release plus the published ones). The app's
+# Settings > About & help > Changelog downloads it from releases/latest/download, so it is
+# attached to every release. Do not rename it.
 on:
   workflow_dispatch:
     inputs:
@@ -107,8 +110,9 @@ jobs:
 
       - name: Validate release-notes script
         run: |
-          python3 -m py_compile .github/scripts/release_notes.py
+          python3 -m py_compile .github/scripts/release_notes.py .github/scripts/changelog_json.py
           python3 .github/scripts/release_notes.py self-test
+          python3 .github/scripts/changelog_json.py self-test
 
       - name: Check release preparation and generate notes
         if: ${{ inputs.prepare_release || inputs.test_release_notes }}
@@ -339,11 +343,18 @@ jobs:
           MAPPING="$RUNNER_TEMP/UniTask-$NAME-mapping.txt"
           cp "$MAPPING_SRC" "$MAPPING"
           FLAGS="--draft"
-          case "$NAME" in *-*) FLAGS="$FLAGS --prerelease" ;; esac
-          gh release create "v$NAME" "$RUNNER_TEMP/UniTask-$NAME.apk" "$PROVENANCE" "$MAPPING" \
+          PRE_FLAG=""
+          case "$NAME" in *-*) FLAGS="$FLAGS --prerelease"; PRE_FLAG="--prerelease" ;; esac
+          # The release history the app's Changelog reads: this release, then the published ones.
+          CHANGELOG_JSON="$RUNNER_TEMP/changelog.json"
+          python3 .github/scripts/changelog_json.py generate \
+            --repo "$GITHUB_REPOSITORY" --tag "v$NAME" --name "UniTask $NAME" \
+            --body-file "$RUNNER_TEMP/release-description.md" $PRE_FLAG \
+            --output "$CHANGELOG_JSON"
+          gh release create "v$NAME" "$RUNNER_TEMP/UniTask-$NAME.apk" "$PROVENANCE" "$MAPPING" "$CHANGELOG_JSON" \
             --target "$RELEASE_SHA" --title "UniTask $NAME" \
             --notes-file "$RUNNER_TEMP/release-description.md" $FLAGS
-          echo "Created draft release v$NAME (compared with $BASE_TAG), including APK provenance and the R8 mapping file." >> "$GITHUB_STEP_SUMMARY"
+          echo "Created draft release v$NAME (compared with $BASE_TAG), including APK provenance, the R8 mapping file and changelog.json." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create the release pull request
         if: ${{ inputs.prepare_release }}

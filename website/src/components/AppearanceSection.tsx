@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, Clock, Globe, Palette, RotateCcw, Sparkles } from 'lucide-react';
-import { ACCENT_SWATCHES, APPEARANCE_VIEWS, type AccentSwatch } from '../data/content';
+import {
+  ACCENT_SWATCHES,
+  ALL_ACCENT_SWATCHES,
+  APPEARANCE_VIEWS,
+  type AccentSwatch,
+} from '../data/content';
 import type { SiteTheme } from '../hooks/useTheme';
 import { resolveAssetUrl } from '../lib/release';
 import { FadeRise } from './MotionPrimitives';
@@ -107,11 +112,11 @@ export function AppearanceSection({
                   Personalisation
                 </p>
                 <h2 className="mt-2 text-balance text-2xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
-                  Tuned for clarity in light, dark, and {ACCENT_SWATCHES.length} accents.
+                  Tuned for clarity in light, dark, and {ALL_ACCENT_SWATCHES.length} accents.
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
                   Switch between System, Light, and Dark modes, pick from{' '}
-                  {ACCENT_SWATCHES.length} WCAG AA-checked Material 3 accent palettes,
+                  {ALL_ACCENT_SWATCHES.length} WCAG AA-checked Material 3 accent palettes,
                   and let the UniTask Today widget follow your colour automatically.
                 </p>
 
@@ -164,7 +169,7 @@ export function AppearanceSection({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-200">
                       <Palette className="h-4 w-4 shrink-0 accent-text" aria-hidden="true" />
-                      <span>Try all {ACCENT_SWATCHES.length} accents live</span>
+                      <span>Try the accents live</span>
                     </span>
 
                     <div className="flex items-center gap-2.5">
@@ -184,11 +189,11 @@ export function AppearanceSection({
                     </div>
                   </div>
 
-                  {/* Balanced 6+5 swatch grid on narrow phones, full studio row on sm+ */}
+                  {/* Swatch row */}
                   <div
                     role="radiogroup"
                     aria-label="Apply UniTask accent theme live"
-                    className="mt-3.5 grid grid-cols-6 justify-items-center gap-2 sm:flex sm:flex-wrap sm:justify-start"
+                    className="mt-3.5 flex flex-wrap justify-start gap-2"
                   >
                     {ACCENT_SWATCHES.map((swatch) => {
                       const isPicked = swatch.id === accent.id;
@@ -300,8 +305,9 @@ export function AppearanceSection({
                   <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                     Selecting a swatch updates this website and the widget preview using
                     the exact hex schemes from{' '}
-                    <code className="text-[11px]">AccentThemes.kt</code>. The captured
-                    Android screenshots show Dark, Light, Rose, and General settings.
+                    <code className="text-[11px]">AccentThemes.kt</code>. Only accents with
+                    a captured Android screenshot are shown here; the app ships{' '}
+                    {ALL_ACCENT_SWATCHES.length} in total.
                   </p>
                 </div>
 

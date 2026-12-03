@@ -208,6 +208,7 @@ fun RecentlyDeletedScreen(
                         ) {
                             items(deletedTasks, key = { it.task.id }) { item ->
                                 DeletedTaskCard(
+                                    modifier = Modifier.animateItem(),
                                     item = item,
                                     now = now,
                                     restoreDisabledReason = viewModel.restoreDisabledReason(item),
@@ -239,6 +240,7 @@ fun RecentlyDeletedScreen(
                         ) {
                             items(deletedNotes, key = { it.note.id }) { item ->
                                 DeletedNoteCard(
+                                    modifier = Modifier.animateItem(),
                                     item = item,
                                     now = now,
                                     onRestore = {
@@ -269,6 +271,7 @@ fun RecentlyDeletedScreen(
                         ) {
                             items(validDeletedClasses, key = { it.slot.id }) { item ->
                                 DeletedClassCard(
+                                    modifier = Modifier.animateItem(),
                                     item = item,
                                     now = now,
                                     restoreDisabledReason = viewModel.restoreDisabledReason(item),

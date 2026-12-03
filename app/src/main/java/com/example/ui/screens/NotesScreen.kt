@@ -848,6 +848,7 @@ fun NotesScreen(
                 ) {
                     items(notes, key = { it.note.id }) { item ->
                         NoteCard(
+                            modifier = Modifier.animateItem(),
                             item = item,
                             folderName = if (folderFilter is NotesFolderFilter.AllFolders) {
                                 item.note.folderId?.let { folderNamesById[it] }

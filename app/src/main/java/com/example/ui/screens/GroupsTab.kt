@@ -517,6 +517,7 @@ fun GroupsListScreen(
             ) {
                 items(memberships, key = { it.groupId }) { group ->
                     GroupCardItem(
+                        modifier = Modifier.animateItem(),
                         membership = group,
                         onClick = { onSelectGroup(group.groupId) }
                     )
@@ -529,7 +530,8 @@ fun GroupsListScreen(
 @Composable
 fun GroupCardItem(
     membership: GroupMembership,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val isOwner = membership.role == "owner"
 
@@ -540,7 +542,7 @@ fun GroupCardItem(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag("group_item_${membership.groupId}")
     ) {

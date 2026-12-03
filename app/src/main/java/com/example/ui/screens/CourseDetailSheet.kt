@@ -537,6 +537,7 @@ fun CourseDetailSheet(
             } else {
                 items(tasks, key = { it.task.id }) { taskWithCourse ->
                     TaskCard(
+                        modifier = Modifier.animateItem(),
                         taskWithCourse = taskWithCourse,
                         onStatusCycle = onStatusCycle,
                         onEditClick = onEditTask,

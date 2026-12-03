@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 
 
 import androidx.compose.material.icons.filled.Groups
@@ -117,6 +118,9 @@ import com.example.ui.theme.StatusDoneFgDark
 import com.example.ui.theme.StatusDoneFgLight
 import com.example.ui.theme.isDarkTheme
 import com.example.util.BackgroundAccess
+import com.example.util.BarItem
+import com.example.util.BottomBarLayout
+import com.example.util.BottomBarPrefs
 import com.example.util.GetStartedPrefs
 import com.example.util.GetStartedStep
 import com.example.util.drive.DriveMigrationPrompt
@@ -126,7 +130,17 @@ import com.example.util.timer.TimerLogic
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 /** Builds the list of tiles shown in the More sheet. Search has its own top bar icon. */
 fun buildToolsList(
     onOpenNotes: () -> Unit,
@@ -368,6 +382,10 @@ fun MainScreen(
     var showArchiveCoursesSheet by rememberSaveable { mutableStateOf(false) }
     var showArchivedSemesters by rememberSaveable { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
+    // The bottom bar is whatever the person arranged in More > Bottom bar (the original five tabs until then).
+    val barPrefs = remember { BottomBarPrefs(context) }
+    var barLayout by remember { mutableStateOf(barPrefs.layout) }
+    var showCustomizeBar by rememberSaveable { mutableStateOf(false) }
     // The timer notification asks for the Timer screen through the ViewModel. Other full-screen
     // panels are closed first, because some are drawn above the Timer and would hide it.
     LaunchedEffect(openTimerRequest) {
@@ -414,7 +432,7 @@ fun MainScreen(
         if (timerActive) GetStartedPrefs(context).markDone(setOf(GetStartedStep.TIMER))
     }
 
-    val tools = buildToolsList(
+    val allTools = buildToolsList(
         onOpenNotes = { showNotes = true },
         onOpenTimer = { showTimer = true },
         onOpenRecentlyDeleted = { showRecentlyDeleted = true },
@@ -423,6 +441,21 @@ fun MainScreen(
         onOpenHelp = { showHelp = true },
         onOpenProgress = { showProgress = true }
     )
+    // A More item that was brought into the bottom bar leaves the More menu; Bottom bar settings always stay.
+    val barToolTags = barLayout.mapNotNull { it.toolsTileTag }
+    val tools = allTools.filterNot { it.testTag in barToolTags } + ToolEntry(
+        labelRes = R.string.tools_customize_bar,
+        descriptionRes = R.string.tools_customize_bar_description,
+        icon = Icons.Default.Tune,
+        testTag = "tools_tile_customize_bar",
+        onClick = { showCustomizeBar = true }
+    )
+    // Back returns to the first tab in the bar, which is Deadlines unless the person moved or hid it.
+    val homeTab = BottomBarLayout.homeTab(barLayout).mainTab() ?: MainTab.DEADLINES
+    // Only the tab the app starts on is corrected: a link or notification may open a hidden tab on purpose.
+    LaunchedEffect(Unit) {
+        if (currentTab == MainTab.DEADLINES && BarItem.DEADLINES !in barLayout) viewModel.setTab(homeTab)
+    }
     var lastBackPressTime by remember { mutableLongStateOf(0L) }
 
     // Back closes search and archived semesters first, then returns to Deadlines, and only then asks to exit.
@@ -430,7 +463,7 @@ fun MainScreen(
         when {
             showArchivedSemesters -> showArchivedSemesters = false
             showSearch -> showSearch = false
-            currentTab != MainTab.DEADLINES -> viewModel.setTab(MainTab.DEADLINES)
+            currentTab != homeTab -> viewModel.setTab(homeTab)
             else -> {
                 val now = System.currentTimeMillis()
                 if (now - lastBackPressTime < 2000L) {
@@ -533,54 +566,67 @@ fun MainScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                     windowInsets = NavigationBarDefaults.windowInsets
                 ) {
-                    MainNavBarItem(
-                        selected = currentTab == MainTab.DEADLINES,
-                        onClick = { viewModel.setTab(MainTab.DEADLINES) },
-                        label = stringResource(R.string.main_deadlines),
-                        icon = Icons.Default.Flag,
-                        // Only overdue work is flagged, because that is what needs attention.
-                        // A glowing dot is enough; the numbers are on the tab itself.
-                        showDot = overdueCount > 0,
-                        testTag = "tab_deadlines"
-                    )
-                    MainNavBarItem(
-                        selected = currentTab == MainTab.TIMETABLE,
-                        onClick = { viewModel.setTab(MainTab.TIMETABLE) },
-                        label = stringResource(R.string.main_timetable),
-                        icon = Icons.Default.Schedule,
-                        testTag = "tab_timetable"
-                    )
-                    MainNavBarItem(
-                        selected = currentTab == MainTab.COURSES,
-                        onClick = { viewModel.setTab(MainTab.COURSES) },
-                        label = stringResource(R.string.main_courses),
-                        icon = Icons.Default.School,
-                        testTag = "tab_courses"
-                    )
-                    MainNavBarItem(
-                        selected = currentTab == MainTab.GROUPS,
-                        onClick = { viewModel.setTab(MainTab.GROUPS) },
-                        label = stringResource(R.string.main_groups),
-                        icon = Icons.Default.Groups,
-                        testTag = "tab_groups"
-                    )
-                    MainNavBarItem(
-                        selected = currentTab == MainTab.MYTASKS,
-                        onClick = { viewModel.setTab(MainTab.MYTASKS) },
-                        label = stringResource(R.string.main_my_tasks),
-                        icon = Icons.Default.TaskAlt,
-                        showDot = myTasksOverdueCount > 0,
-                        testTag = "tab_mytasks"
-                    )
+                    barLayout.forEach { barItem ->
+                        // The key keeps each item's own animation with it when the order changes.
+                        androidx.compose.runtime.key(barItem) {
+                            val barTab = barItem.mainTab()
+                            val barLabel = stringResource(barItem.labelRes)
+                            MainNavBarItem(
+                                selected = barTab != null && currentTab == barTab,
+                                onClick = {
+                                    if (barTab != null) {
+                                        viewModel.setTab(barTab)
+                                    } else {
+                                        // A More item opens exactly as it does from the More menu.
+                                        when (barItem) {
+                                            BarItem.NOTES -> showNotes = true
+                                            BarItem.TIMER -> showTimer = true
+                                            BarItem.PROGRESS -> showProgress = true
+                                            BarItem.RECENTLY_DELETED -> showRecentlyDeleted = true
+                                            BarItem.HELP -> showHelp = true
+                                            BarItem.SETTINGS -> settingsOpenRequest = SettingsOpenRequest(null)
+                                            else -> Unit
+                                        }
+                                    }
+                                },
+                                label = barLabel,
+                                icon = barItem.icon,
+                                // Only overdue work is flagged, because that is what needs attention.
+                                // A glowing dot is enough; the numbers are on the tab itself.
+                                showDot = when (barItem) {
+                                    BarItem.DEADLINES -> overdueCount > 0
+                                    BarItem.MYTASKS -> myTasksOverdueCount > 0
+                                    BarItem.TIMER -> timerActive
+                                    BarItem.SETTINGS -> updateAvailable
+                                    else -> false
+                                },
+                                dotDescription = when (barItem) {
+                                    BarItem.TIMER -> stringResource(R.string.bottom_bar_timer_active, barLabel)
+                                    BarItem.SETTINGS -> stringResource(R.string.bottom_bar_update_available, barLabel)
+                                    else -> null
+                                },
+                                testTag = barItem.barTestTag
+                            )
+                        }
+                    }
                 }
         },
         floatingActionButton = {
             // One plain button per tab that adds what the tab lists (Groups has its own buttons).
-            if (currentTab != MainTab.GROUPS) {
+            // It scales and fades in and out, and keeps the last tab's action while it leaves.
+            var fabTab by remember { mutableStateOf(MainTab.DEADLINES) }
+            if (currentTab != MainTab.GROUPS) fabTab = currentTab
+            AnimatedVisibility(
+                visible = currentTab != MainTab.GROUPS,
+                enter = scaleIn(animationSpec = tween(200, easing = LinearOutSlowInEasing), initialScale = 0.6f) +
+                    fadeIn(animationSpec = tween(160)),
+                exit = scaleOut(animationSpec = tween(140, easing = FastOutLinearInEasing), targetScale = 0.6f) +
+                    fadeOut(animationSpec = tween(120))
+            ) {
                 // A class needs a course and the class dialog cannot create one, so with no
                 // real courses yet the Timetable button starts with the course instead.
                 val hasRealCourses = allCourses.any { !it.isDeleted && !it.isMyTasksCourse() }
-                val fabDescription = when (currentTab) {
+                val fabDescription = when (fabTab) {
                     MainTab.DEADLINES -> stringResource(R.string.fab_add_assignment)
                     MainTab.TIMETABLE ->
                         if (hasRealCourses) stringResource(R.string.fab_add_class_slot)
@@ -590,7 +636,7 @@ fun MainScreen(
                 }
                 FloatingActionButton(
                     onClick = {
-                        when (currentTab) {
+                        when (fabTab) {
                             MainTab.DEADLINES -> viewModel.openAddTaskDialog()
                             MainTab.TIMETABLE ->
                                 if (hasRealCourses) viewModel.openAddSlotDialog() else viewModel.openAddCourseDialog()
@@ -723,9 +769,16 @@ fun MainScreen(
                 onRefresh = { viewModel.refreshData() },
                 state = pullRefreshState
             ) {
-                Crossfade(
+                val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                AnimatedContent(
                     targetState = currentTab,
-                    animationSpec = tween(180),
+                    transitionSpec = {
+                        // Slide towards where the tab sits in the bar, however the person ordered it.
+                        mainTabTransition(isRtl) { tab ->
+                            barLayout.indexOfFirst { it.mainTab() == tab }
+                                .let { if (it >= 0) it else tab.ordinal + BottomBarLayout.MAX_ITEMS }
+                        }
+                    },
                     label = "main_tabs"
                 ) { tab ->
                     // Each tab keeps its own scroll position while you look at another one.
@@ -1045,31 +1098,45 @@ fun MainScreen(
         FeatureGuideDialog(onDismiss = { showHelp = false })
     }
 
-    if (showNotes) {
+    if (showCustomizeBar) {
+        CustomizeBottomBarDialog(
+            layout = barLayout,
+            onChange = { newLayout ->
+                barLayout = newLayout
+                barPrefs.layout = newLayout
+                // Hiding the tab that is open moves to the first tab still in the bar.
+                val tabsLeft = newLayout.mapNotNull { it.mainTab() }
+                if (tabsLeft.isNotEmpty() && currentTab !in tabsLeft) viewModel.setTab(tabsLeft.first())
+            },
+            onDismiss = { showCustomizeBar = false }
+        )
+    }
+
+    ScreenOverlay(visible = showNotes) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             NotesHost(onClose = { showNotes = false })
         }
     }
 
-    if (showTimer) {
+    ScreenOverlay(visible = showTimer) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             TimerScreen(onClose = { showTimer = false })
         }
     }
 
-    if (showProgress) {
+    ScreenOverlay(visible = showProgress, onPredictiveBack = { showProgress = false }) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ProgressScreen(onClose = { showProgress = false })
         }
     }
 
-    if (showRecentlyDeleted) {
+    ScreenOverlay(visible = showRecentlyDeleted, onPredictiveBack = { showRecentlyDeleted = false }) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             RecentlyDeletedScreen(onClose = { showRecentlyDeleted = false })
         }
     }
 
-    if (showArchivedSemesters) {
+    ScreenOverlay(visible = showArchivedSemesters, onPredictiveBack = { showArchivedSemesters = false }) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ArchivedSemestersScreen(
                 semesters = archivedSemesters,
@@ -1098,7 +1165,7 @@ fun MainScreen(
         }
     }
 
-    if (showSearch) {
+    ScreenOverlay(visible = showSearch) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             SearchScreen(
                 onClose = { showSearch = false },
@@ -1225,8 +1292,17 @@ private fun androidx.compose.foundation.layout.RowScope.MainNavBarItem(
     badgeContainerColor: Color = MaterialTheme.colorScheme.primary,
     badgeContentColor: Color = MaterialTheme.colorScheme.onPrimary,
     // A glowing dot with no number, for tabs that only need to say "look here" (overdue tasks).
-    showDot: Boolean = false
+    showDot: Boolean = false,
+    // What TalkBack says about the dot; overdue tasks unless the item says otherwise.
+    dotDescription: String? = null
 ) {
+    // The icon gives a small springy pop when its tab is picked, on top of the indicator
+    // animation the bar already has.
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.14f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "nav_icon_scale"
+    )
     NavigationBarItem(
         selected = selected,
         onClick = onClick,
@@ -1240,10 +1316,10 @@ private fun androidx.compose.foundation.layout.RowScope.MainNavBarItem(
         ),
         icon = {
             if (showDot) {
-                Box {
+                Box(modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale }) {
                     Icon(
                         imageVector = icon,
-                        contentDescription = stringResource(R.string.main_overdue_tasks, label),
+                        contentDescription = dotDescription ?: stringResource(R.string.main_overdue_tasks, label),
                         modifier = Modifier.size(24.dp)
                     )
                     OverdueGlowDot(
@@ -1255,6 +1331,7 @@ private fun androidx.compose.foundation.layout.RowScope.MainNavBarItem(
                 }
             } else {
                 BadgedBox(
+                    modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
                     badge = {
                         if (count > 0) {
                             Badge(

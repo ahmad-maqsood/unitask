@@ -192,6 +192,7 @@ fun CoursesTab(
         } else {
             items(coursesWithCounts, key = { it.course.id }) { item ->
                 CourseCard(
+                    modifier = Modifier.animateItem(),
                     courseWithCount = item,
                     onClick = { onCourseClick(item.course.id) },
                     onEditClick = onEditCourse,

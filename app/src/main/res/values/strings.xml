@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">UniTask</string>
     <string name="widget_label">UniTask Today</string>
-    <string name="widget_description">Classes and tasks for today</string>
+    <string name="widget_description">Today\'s classes and tasks, and what is coming up</string>
     <string name="timer_notif_pause">Pause</string>
     <string name="timer_notif_resume">Resume</string>
     <string name="timer_notif_stop">Stop</string>
@@ -416,6 +416,7 @@
     <string name="feature_guide_learn_to_use_unitask">Learn to use UniTask</string>
     <string name="feature_guide_tap_a_feature_to_see">Tap a feature to see how to use it.</string>
     <string name="feature_guide_how_to_use">How to use</string>
+    <string name="feature_guide_visit_website">Visit website</string>
     <string name="feature_guide_collapse">Collapse</string>
     <string name="feature_guide_expand">Expand</string>
     <!-- FindInNote.kt -->
@@ -746,6 +747,24 @@
     <string name="settings_daily_summary">Daily summary</string>
     <string name="settings_summary_time">Summary time</string>
     <string name="settings_step_by_step_help_for">Step by step help for every feature</string>
+    <string name="settings_website">Website</string>
+    <string name="settings_developed_by">Developed by Ahmad Maqsood</string>
+    <string name="settings_search_developer_summary">Open the developer\'s GitHub profile</string>
+    <string name="settings_changelog">Changelog</string>
+    <string name="settings_changelog_summary">What changed in every version</string>
+    <string name="settings_search_changelog_summary">See what changed in every version</string>
+    <string name="settings_search_website_summary">Open the UniTask website</string>
+    <string name="changelog_loading">Loading the changelog…</string>
+    <string name="changelog_empty">No releases to show yet.</string>
+    <string name="changelog_last_updated">Last updated %1$s</string>
+    <string name="changelog_showing_saved">%1$s Showing the saved list.</string>
+    <string name="changelog_error_unreachable">Could not load the changelog. Check your internet connection.</string>
+    <string name="changelog_refresh">Refresh</string>
+    <string name="changelog_all_releases">All releases</string>
+    <string name="changelog_installed">Installed</string>
+    <string name="changelog_prerelease">Pre-release</string>
+    <string name="changelog_new">New</string>
+    <string name="changelog_no_notes">No notes for this release.</string>
     <string name="settings_source_code">Source code</string>
     <string name="settings_latest_release">Latest release</string>
     <string name="settings_open_the_newest_version_on">Open the newest version on GitHub</string>
@@ -856,6 +875,22 @@
     <string name="tools_help_description">Learn how to use UniTask</string>
     <string name="tools_settings">Settings</string>
     <string name="tools_settings_description">Reminders, backup and account</string>
+    <string name="tools_customize_bar">Bottom bar</string>
+    <string name="tools_customize_bar_description">Reorder, hide or add tabs</string>
+    <string name="bottom_bar_title">Customize bottom bar</string>
+    <string name="bottom_bar_intro">Put the tabs in the order you like, hide the ones you do not use, or bring Timer, Settings and other More items into the bar. The bar holds up to %1$d.</string>
+    <string name="bottom_bar_in_bar">In the bottom bar (%1$d of %2$d)</string>
+    <string name="bottom_bar_not_in_bar">Not in the bar</string>
+    <string name="bottom_bar_hidden_tab">Hidden tab</string>
+    <string name="bottom_bar_in_more">In the More menu</string>
+    <string name="bottom_bar_full">The bar is full. Remove one to add another.</string>
+    <string name="bottom_bar_keep_one">At least one tab must stay in the bar.</string>
+    <string name="bottom_bar_move_up">Move %1$s earlier</string>
+    <string name="bottom_bar_move_down">Move %1$s later</string>
+    <string name="bottom_bar_remove">Remove %1$s from the bar</string>
+    <string name="bottom_bar_add">Add %1$s to the bar</string>
+    <string name="bottom_bar_timer_active">%1$s, timer active</string>
+    <string name="bottom_bar_update_available">%1$s, update available</string>
     <!-- UpdatePrompt.kt -->
     <string name="update_prompt_download_apk">Download APK</string>
     <string name="update_prompt_what_s_new">What\'s new</string>
@@ -932,6 +967,8 @@
     <string name="widget_classes">Classes</string>
     <string name="widget_tasks">Tasks</string>
     <string name="widget_nothing_planned">Nothing planned today.</string>
+    <string name="widget_coming_up">Coming up</string>
+    <string name="widget_tomorrow">Tomorrow</string>
     <string name="widget_open_app">Open UniTask to load today.</string>
     <plurals name="widget_overdue">
         <item quantity="one">%1$d overdue</item>
@@ -1243,6 +1280,7 @@
     <string name="trash_tab_tasks">Tasks</string>
     <string name="trash_tab_notes">Notes</string>
     <string name="trash_tab_classes">Classes</string>
+    <string name="get_started_help_guide">Help guide</string>
     <string name="get_started_tap_to_start">Tap to start</string>
     <string name="quick_date_today">Today</string>
     <string name="quick_date_tomorrow">Tomorrow</string>

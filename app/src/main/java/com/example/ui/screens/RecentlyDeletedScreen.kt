@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,10 +93,6 @@ fun RecentlyDeletedScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     com.example.ui.RegisterMessageHost(snackbarHostState)
     val scope = rememberCoroutineScope()
-
-    BackHandler(enabled = true) {
-        onClose()
-    }
 
     val currentTabHasItems = when (selectedTab) {
         0 -> deletedTasks.isNotEmpty()
@@ -208,6 +203,7 @@ fun RecentlyDeletedScreen(
                         ) {
                             items(deletedTasks, key = { it.task.id }) { item ->
                                 DeletedTaskCard(
+                                    modifier = Modifier.animateItem(),
                                     item = item,
                                     now = now,
                                     restoreDisabledReason = viewModel.restoreDisabledReason(item),
@@ -239,6 +235,7 @@ fun RecentlyDeletedScreen(
                         ) {
                             items(deletedNotes, key = { it.note.id }) { item ->
                                 DeletedNoteCard(
+                                    modifier = Modifier.animateItem(),
                                     item = item,
                                     now = now,
                                     onRestore = {
@@ -269,6 +266,7 @@ fun RecentlyDeletedScreen(
                         ) {
                             items(validDeletedClasses, key = { it.slot.id }) { item ->
                                 DeletedClassCard(
+                                    modifier = Modifier.animateItem(),
                                     item = item,
                                     now = now,
                                     restoreDisabledReason = viewModel.restoreDisabledReason(item),

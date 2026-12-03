@@ -4,6 +4,17 @@ import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.util.runLogged
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -157,9 +168,9 @@ fun TimetableTab(
     // Tell the rest of the app which day is showing, so "Add class" starts on that day.
     androidx.compose.runtime.LaunchedEffect(selectedDay) { onSelectedDayChange(selectedDay) }
 
-    // Slots for the selected day and week, sorted chronologically
-    val daySlots = remember(allSlots, selectedDay, selectedWeekFilter) {
-        allSlots.filter { it.slot.dayOfWeek == selectedDay }
+    // Slots for a day and the chosen week, sorted chronologically
+    fun slotsOn(day: Int): List<LectureSlotWithCourse> =
+        allSlots.filter { it.slot.dayOfWeek == day }
             .filter { slotWithCourse ->
                 val type = weekTypeOf(slotWithCourse.slot)
                 when (selectedWeekFilter) {
@@ -169,7 +180,6 @@ fun TimetableTab(
                 }
             }
             .sortedWith(compareBy({ it.slot.startHour }, { it.slot.startMinute }))
-    }
 
     val dayLabel = DaysOfWeekLabels.find { it.first == selectedDay }?.second?.let {
         if (selectedDay == todayDayOfWeek) stringResource(R.string.timetable_day_today, it) else it
@@ -362,101 +372,123 @@ fun TimetableTab(
             }
         }
 
-        // Slots or Empty state
-        if (daySlots.isEmpty()) {
-            item(key = "empty_timetable_card") {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 24.dp)
-                        .testTag("empty_timetable_card"),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                ) {
-                    Column(
+        // The slots (or the empty card) for the chosen day sit in one item, so that changing day
+        // can slide them sideways in the direction of the change, like the main tabs do.
+        item(key = "day_content") {
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            AnimatedContent(
+                targetState = selectedDay,
+                transitionSpec = {
+                    // 1 means the new day arrives from the right, -1 from the left.
+                    val direction = if ((targetState >= initialState) != isRtl) 1 else -1
+                    (slideInHorizontally(
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                        initialOffsetX = { direction * it / 6 }
+                    ) + fadeIn(animationSpec = tween(durationMillis = 200, delayMillis = 60))) togetherWith
+                        (slideOutHorizontally(
+                            animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                            targetOffsetX = { -direction * it / 6 }
+                        ) + fadeOut(animationSpec = tween(durationMillis = 100)))
+                },
+                label = "timetable_day"
+            ) { day ->
+                // Worked out from `day`, not from the selected day, so the day that is sliding
+                // out keeps showing its own classes.
+                val slotsForDay = slotsOn(day)
+                if (slotsForDay.isEmpty()) {
+                    Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .padding(top = 10.dp)
+                            .testTag("empty_timetable_card"),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(60.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Schedule,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(30.dp)
-                                )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(60.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Schedule,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(30.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            val emptyDayLabel = DaysOfWeekLabels.find { it.first == day }?.second ?: stringResource(R.string.timetable_this_day)
+                            // First time: nothing on any day yet. Otherwise this one day is just free.
+                            val noClassesAtAll = allSlots.isEmpty()
+                            Text(
+                                text = if (noClassesAtAll) stringResource(R.string.timetable_add_first_class) else stringResource(R.string.timetable_no_classes_for_day, emptyDayLabel),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Text(
+                                text = if (noClassesAtAll) {
+                                    stringResource(R.string.timetable_empty_no_classes)
+                                } else {
+                                    stringResource(R.string.timetable_empty_free_day)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Button(
+                                onClick = onAddSlotClick,
+                                modifier = Modifier.testTag("timetable_empty_add_button")
+                            ) {
+                                Text(if (allSlots.isEmpty()) "+ Add Your First Class" else "+ Add Class for $emptyDayLabel")
                             }
                         }
+                    }
+                } else {
+                    // animateContentSize keeps the list smooth when a class is added or removed
+                    // while the day stays the same.
+                    Column(
+                        modifier = Modifier.fillMaxWidth().animateContentSize(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        slotsForDay.forEachIndexed { index, slotWithCourse ->
+                            TimetableSlotCard(
+                                slotWithCourse = slotWithCourse,
+                                allTasks = allTasks,
+                                onEditClick = { onEditSlot(slotWithCourse.slot) },
+                                onDeleteClick = { onDeleteSlot(slotWithCourse.slot) },
+                                onTaskClick = onTaskClick,
+                                conflictsWith = conflicts[slotWithCourse.slot.id].orEmpty()
+                            )
 
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        val dayLabel = DaysOfWeekLabels.find { it.first == selectedDay }?.second ?: stringResource(R.string.timetable_this_day)
-                        // First time: nothing on any day yet. Otherwise this one day is just free.
-                        val noClassesAtAll = allSlots.isEmpty()
-                        Text(
-                            text = if (noClassesAtAll) stringResource(R.string.timetable_add_first_class) else stringResource(R.string.timetable_no_classes_for_day, dayLabel),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Text(
-                            text = if (noClassesAtAll) {
-                                stringResource(R.string.timetable_empty_no_classes)
-                            } else {
-                                stringResource(R.string.timetable_empty_free_day)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Button(
-                            onClick = onAddSlotClick,
-                            modifier = Modifier.testTag("timetable_empty_add_button")
-                        ) {
-                            Text(if (allSlots.isEmpty()) "+ Add Your First Class" else "+ Add Class for $dayLabel")
+                            if (index < slotsForDay.lastIndex) {
+                                val nextSlot = slotsForDay[index + 1].slot
+                                val currentEnd = slotWithCourse.slot.endHour * 60 + slotWithCourse.slot.endMinute
+                                val nextStart = nextSlot.startHour * 60 + nextSlot.startMinute
+                                val gap = nextStart - currentEnd
+                                if (gap >= 15) {
+                                    TimetableBreakIndicator(gapMinutes = gap)
+                                }
+                            }
                         }
                     }
                 }
-
-            }
-        } else {
-            daySlots.forEachIndexed { index, slotWithCourse ->
-                item(key = "slot_${slotWithCourse.slot.id}") {
-                    TimetableSlotCard(
-                        slotWithCourse = slotWithCourse,
-                        allTasks = allTasks,
-                        onEditClick = { onEditSlot(slotWithCourse.slot) },
-                        onDeleteClick = { onDeleteSlot(slotWithCourse.slot) },
-                        onTaskClick = onTaskClick,
-                        modifier = Modifier.animateItem(),
-                        conflictsWith = conflicts[slotWithCourse.slot.id].orEmpty()
-                    )
-                }
-
-                if (index < daySlots.lastIndex) {
-                    val nextSlot = daySlots[index + 1].slot
-                    val currentEnd = slotWithCourse.slot.endHour * 60 + slotWithCourse.slot.endMinute
-                    val nextStart = nextSlot.startHour * 60 + nextSlot.startMinute
-                    val gap = nextStart - currentEnd
-                    if (gap >= 15) {
-                        item(key = "break_${slotWithCourse.slot.id}_${nextSlot.id}") {
-                            TimetableBreakIndicator(gapMinutes = gap)
-                        }
-                    }
-                }
-
             }
         }
 

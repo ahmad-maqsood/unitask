@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,7 +94,10 @@ fun GetStartedCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     steps: List<GetStartedStep> = GetStartedStep.entries,
-    onStepClick: ((GetStartedStep) -> Unit)? = null
+    onStepClick: ((GetStartedStep) -> Unit)? = null,
+    // Two links under the steps for someone who wants to read more. Each shows only when it is set.
+    onOpenGuide: (() -> Unit)? = null,
+    onOpenWebsite: (() -> Unit)? = null
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
@@ -195,6 +199,23 @@ fun GetStartedCard(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                        }
+                    }
+                }
+            }
+            if (onOpenGuide != null || onOpenWebsite != null) {
+                Row(
+                    modifier = Modifier.padding(top = 4.dp, end = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (onOpenGuide != null) {
+                        TextButton(onClick = onOpenGuide, modifier = Modifier.testTag("get_started_help_guide")) {
+                            Text(stringResource(R.string.get_started_help_guide))
+                        }
+                    }
+                    if (onOpenWebsite != null) {
+                        TextButton(onClick = onOpenWebsite, modifier = Modifier.testTag("get_started_website")) {
+                            Text(stringResource(R.string.settings_website))
                         }
                     }
                 }

@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,8 +55,6 @@ fun ProgressScreen(
     viewModel: ProgressViewModel = viewModel()
 ) {
     val summary by viewModel.summary.collectAsStateWithLifecycle()
-
-    BackHandler(enabled = true) { onClose() }
 
     Scaffold(
         modifier = Modifier

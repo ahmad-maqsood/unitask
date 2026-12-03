@@ -241,7 +241,7 @@ export interface AccentSwatch {
 }
 
 /** Exact 11 accent themes defined in app/src/main/java/com/example/ui/theme/AccentThemes.kt */
-export const ACCENT_SWATCHES: AccentSwatch[] = [
+export const ALL_ACCENT_SWATCHES: AccentSwatch[] = [
   {
     id: 'indigo',
     name: 'Indigo',
@@ -474,6 +474,18 @@ export const ACCENT_SWATCHES: AccentSwatch[] = [
     },
   },
 ];
+
+/**
+ * Accents with a captured Android screenshot: Indigo is the one in the Dark, Light and General
+ * screenshots, Rose is the one in the accent screenshot. The site only offers these, so every
+ * colour you can pick is one you can see in the app. Add an id here when its screenshot exists.
+ */
+const SCREENSHOT_ACCENT_IDS: readonly string[] = ['indigo', 'rose'];
+
+/** The accents shown in the live picker on the website. */
+export const ACCENT_SWATCHES: AccentSwatch[] = ALL_ACCENT_SWATCHES.filter((swatch) =>
+  SCREENSHOT_ACCENT_IDS.includes(swatch.id),
+);
 
 export interface PermissionRow {
   name: string;

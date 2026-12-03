@@ -12,8 +12,12 @@ No advertising. No tracking.
 <a href="https://github.com/ahmad-maqsood/unitask/releases/latest">
   <img src="docs/assets/download-apk.svg" width="344" alt="Download the UniTask APK for Android" />
 </a>
+&nbsp;
+<a href="https://ahmad-maqsood.github.io/unitask/">
+  <img src="docs/assets/visit-website.svg" width="232" alt="Visit the UniTask website" />
+</a>
 
-<sub>[How to install](#installation) · [Release notes](https://github.com/ahmad-maqsood/unitask/releases/latest) · [All releases](https://github.com/ahmad-maqsood/unitask/releases)</sub>
+<sub>[How to install](#installation) · [Release notes](https://github.com/ahmad-maqsood/unitask/releases/latest) · [All releases](https://github.com/ahmad-maqsood/unitask/releases) · [Website](https://ahmad-maqsood.github.io/unitask/)</sub>
 
 [![Release](https://img.shields.io/github/v/release/ahmad-maqsood/unitask?style=flat-square&color=4F46E5)](https://github.com/ahmad-maqsood/unitask/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ahmad-maqsood/unitask/total?style=flat-square&color=0D9488)](https://github.com/ahmad-maqsood/unitask/releases)

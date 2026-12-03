@@ -10,7 +10,7 @@ Deadlines, timetable, reminders, personal tasks and study groups in a single app
 No advertising. No tracking.
 
 <a href="https://github.com/ahmad-maqsood/unitask/releases/latest">
-  <img src="docs/assets/download-apk.svg" width="360" alt="Download the latest UniTask APK" />
+  <img src="docs/assets/download-apk.svg" width="344" alt="Download the UniTask APK for Android" />
 </a>
 
 <sub>[How to install](#installation) · [Release notes](https://github.com/ahmad-maqsood/unitask/releases/latest) · [All releases](https://github.com/ahmad-maqsood/unitask/releases)</sub>

@@ -692,6 +692,8 @@
     <string name="settings_summary_time">خلاصے کا وقت</string>
     <string name="settings_step_by_step_help_for">ہر فیچر کے لیے قدم بہ قدم مدد</string>
     <string name="settings_website">ویب سائٹ</string>
+    <string name="settings_developed_by">تیار کنندہ: احمد مقصود</string>
+    <string name="settings_search_developer_summary">ڈویلپر کا گٹ ہب پروفائل کھولیں</string>
     <string name="settings_changelog">تبدیلیوں کی فہرست</string>
     <string name="settings_changelog_summary">ہر ورژن میں کیا بدلا</string>
     <string name="settings_search_changelog_summary">دیکھیں کہ ہر ورژن میں کیا بدلا</string>

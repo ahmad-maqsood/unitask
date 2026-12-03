@@ -748,6 +748,8 @@
     <string name="settings_summary_time">Summary time</string>
     <string name="settings_step_by_step_help_for">Step by step help for every feature</string>
     <string name="settings_website">Website</string>
+    <string name="settings_developed_by">Developed by Ahmad Maqsood</string>
+    <string name="settings_search_developer_summary">Open the developer\'s GitHub profile</string>
     <string name="settings_changelog">Changelog</string>
     <string name="settings_changelog_summary">What changed in every version</string>
     <string name="settings_search_changelog_summary">See what changed in every version</string>

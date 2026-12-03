@@ -202,6 +202,17 @@ val allSettingsSearchEntries: List<SettingsSearchEntry> = listOf(
         keywords = listOf("site", "web", "homepage", "github pages", "link")
     ),
     SettingsSearchEntry(
+        id = "developer",
+        titleRes = R.string.settings_developed_by,
+        summaryRes = R.string.settings_search_developer_summary,
+        pageLabelRes = R.string.settings_about_help,
+        title = "Developed by Ahmad Maqsood",
+        summary = "Open the developer's GitHub profile",
+        pageLabel = "About & help",
+        page = SettingsPage.About,
+        keywords = listOf("author", "creator", "credits", "github", "profile", "ahmad", "maqsood", "developer")
+    ),
+    SettingsSearchEntry(
         id = "changelog",
         titleRes = R.string.settings_changelog,
         summaryRes = R.string.settings_search_changelog_summary,

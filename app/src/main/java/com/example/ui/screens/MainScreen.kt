@@ -126,7 +126,9 @@ import com.example.util.timer.TimerLogic
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 /** Builds the list of tiles shown in the More sheet. Search has its own top bar icon. */
 fun buildToolsList(
     onOpenNotes: () -> Unit,
@@ -723,9 +725,10 @@ fun MainScreen(
                 onRefresh = { viewModel.refreshData() },
                 state = pullRefreshState
             ) {
-                Crossfade(
+                val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                AnimatedContent(
                     targetState = currentTab,
-                    animationSpec = tween(180),
+                    transitionSpec = { mainTabTransition(isRtl) },
                     label = "main_tabs"
                 ) { tab ->
                     // Each tab keeps its own scroll position while you look at another one.

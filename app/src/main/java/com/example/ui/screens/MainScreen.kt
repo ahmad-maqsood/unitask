@@ -1048,31 +1048,31 @@ fun MainScreen(
         FeatureGuideDialog(onDismiss = { showHelp = false })
     }
 
-    if (showNotes) {
+    ScreenOverlay(visible = showNotes) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             NotesHost(onClose = { showNotes = false })
         }
     }
 
-    if (showTimer) {
+    ScreenOverlay(visible = showTimer) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             TimerScreen(onClose = { showTimer = false })
         }
     }
 
-    if (showProgress) {
+    ScreenOverlay(visible = showProgress) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ProgressScreen(onClose = { showProgress = false })
         }
     }
 
-    if (showRecentlyDeleted) {
+    ScreenOverlay(visible = showRecentlyDeleted) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             RecentlyDeletedScreen(onClose = { showRecentlyDeleted = false })
         }
     }
 
-    if (showArchivedSemesters) {
+    ScreenOverlay(visible = showArchivedSemesters) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ArchivedSemestersScreen(
                 semesters = archivedSemesters,
@@ -1101,7 +1101,7 @@ fun MainScreen(
         }
     }
 
-    if (showSearch) {
+    ScreenOverlay(visible = showSearch) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             SearchScreen(
                 onClose = { showSearch = false },

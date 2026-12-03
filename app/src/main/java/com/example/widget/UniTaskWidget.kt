@@ -114,7 +114,16 @@ private fun buildRows(context: Context, data: TodayOverview?): List<WidgetRow> {
         }
         if (data.overdueCount > 0) rows.add(WidgetRow.Overdue(data.overdueCount))
     }
+    // Checked before "Coming up" is added: an empty today still says so, with what is next below it.
     if (rows.isEmpty()) rows.add(WidgetRow.Message(context.getString(R.string.widget_nothing_planned)))
+    if (data.upcoming.isNotEmpty()) {
+        rows.add(WidgetRow.Section(context.getString(R.string.widget_coming_up)))
+        data.upcoming.forEach { rows.add(WidgetRow.TaskLine(it)) }
+        val extra = data.upcomingTotal - data.upcoming.size
+        if (extra > 0) {
+            rows.add(WidgetRow.More(context.resources.getQuantityString(R.plurals.widget_more_tasks, extra, extra)))
+        }
+    }
     return rows
 }
 

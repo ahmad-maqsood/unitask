@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">UniTask</string>
     <string name="widget_label">UniTask Today</string>
-    <string name="widget_description">Classes and tasks for today</string>
+    <string name="widget_description">Today\'s classes and tasks, and what is coming up</string>
     <string name="timer_notif_pause">Pause</string>
     <string name="timer_notif_resume">Resume</string>
     <string name="timer_notif_stop">Stop</string>
@@ -949,6 +949,8 @@
     <string name="widget_classes">Classes</string>
     <string name="widget_tasks">Tasks</string>
     <string name="widget_nothing_planned">Nothing planned today.</string>
+    <string name="widget_coming_up">Coming up</string>
+    <string name="widget_tomorrow">Tomorrow</string>
     <string name="widget_open_app">Open UniTask to load today.</string>
     <plurals name="widget_overdue">
         <item quantity="one">%1$d overdue</item>

@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">UniTask</string>
     <string name="widget_label">UniTask آج</string>
-    <string name="widget_description">آج کی کلاسیں اور ٹاسک</string>
+    <string name="widget_description">آج کی کلاسیں اور ٹاسک، اور آنے والے ٹاسک</string>
     <string name="timer_notif_pause">روکیں</string>
     <string name="timer_notif_resume">دوبارہ شروع کریں</string>
     <string name="timer_notif_stop">ختم کریں</string>
@@ -878,6 +878,8 @@
     <string name="widget_classes">کلاسیں</string>
     <string name="widget_tasks">ٹاسک</string>
     <string name="widget_nothing_planned">آج کچھ طے نہیں۔</string>
+    <string name="widget_coming_up">آنے والے</string>
+    <string name="widget_tomorrow">کل</string>
     <string name="widget_open_app">آج کا ڈیٹا لوڈ کرنے کے لیے UniTask کھولیں۔</string>
     <plurals name="widget_overdue">
         <item quantity="one">%1$d تاخیر شدہ</item>

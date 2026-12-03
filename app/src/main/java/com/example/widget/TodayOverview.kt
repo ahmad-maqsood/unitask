@@ -35,8 +35,35 @@ data class TodayOverview(
     val dateText: String,
     val classes: List<WidgetClass>,
     val tasks: List<WidgetTask>,
-    val overdueCount: Int
+    val overdueCount: Int,
+    /** The next few tasks due after today ([UPCOMING_DAYS] days ahead). [WidgetTask.timeText] holds the day. */
+    val upcoming: List<WidgetTask> = emptyList(),
+    /** How many tasks are due in that window, which can be more than [upcoming] shows. */
+    val upcomingTotal: Int = 0
 )
+
+/** How many days after today the "Coming up" section looks ahead. */
+const val UPCOMING_DAYS = 7
+
+/** How many of those tasks the widget lists. */
+const val UPCOMING_SHOWN = 4
+
+/**
+ * The items due from [startOfTomorrow] for [days] days, soonest first. Anything due today or
+ * earlier (the Tasks section and the overdue count handle those) and anything later is left out.
+ */
+internal fun <T> upcomingItems(
+    items: List<T>,
+    startOfTomorrow: Long,
+    days: Int = UPCOMING_DAYS,
+    deadline: (T) -> Long
+): List<T> {
+    val end = Calendar.getInstance().apply {
+        timeInMillis = startOfTomorrow
+        add(Calendar.DAY_OF_YEAR, days)
+    }.timeInMillis
+    return items.filter { deadline(it) in startOfTomorrow until end }.sortedBy(deadline)
+}
 
 /** Reads today's classes and tasks from the phone. Same rules as the daily summary notification. */
 object TodayOverviewLoader {
@@ -123,11 +150,33 @@ object TodayOverviewLoader {
             }
         val overdue = pending.count { it.deadlineMillis < startOfToday }
 
+        val comingUp = upcomingItems(pending, startOfTomorrow) { it.deadlineMillis }
+        val startOfDayAfterTomorrow = Calendar.getInstance().apply {
+            timeInMillis = startOfTomorrow
+            add(Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
+        val upcoming = comingUp.take(UPCOMING_SHOWN).map { item ->
+            WidgetTask(
+                // "Tomorrow", then the date (for example "Dec 5"), so the column stays narrow.
+                timeText = if (item.deadlineMillis < startOfDayAfterTomorrow) {
+                    appContext.getString(R.string.widget_tomorrow)
+                } else {
+                    DateFormats.monthDay(item.deadlineMillis)
+                },
+                label = item.label,
+                title = item.title,
+                personalTaskId = item.personalTaskId,
+                isMyTask = item.isMyTask
+            )
+        }
+
         return TodayOverview(
             dateText = DateFormats.dayFirstDate(nowMillis),
             classes = classes,
             tasks = dueToday,
-            overdueCount = overdue
+            overdueCount = overdue,
+            upcoming = upcoming,
+            upcomingTotal = comingUp.size
         )
     }
 }

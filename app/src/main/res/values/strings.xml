@@ -873,6 +873,22 @@
     <string name="tools_help_description">Learn how to use UniTask</string>
     <string name="tools_settings">Settings</string>
     <string name="tools_settings_description">Reminders, backup and account</string>
+    <string name="tools_customize_bar">Bottom bar</string>
+    <string name="tools_customize_bar_description">Reorder, hide or add tabs</string>
+    <string name="bottom_bar_title">Customize bottom bar</string>
+    <string name="bottom_bar_intro">Put the tabs in the order you like, hide the ones you do not use, or bring Timer, Settings and other More items into the bar. The bar holds up to %1$d.</string>
+    <string name="bottom_bar_in_bar">In the bottom bar (%1$d of %2$d)</string>
+    <string name="bottom_bar_not_in_bar">Not in the bar</string>
+    <string name="bottom_bar_hidden_tab">Hidden tab</string>
+    <string name="bottom_bar_in_more">In the More menu</string>
+    <string name="bottom_bar_full">The bar is full. Remove one to add another.</string>
+    <string name="bottom_bar_keep_one">At least one tab must stay in the bar.</string>
+    <string name="bottom_bar_move_up">Move %1$s earlier</string>
+    <string name="bottom_bar_move_down">Move %1$s later</string>
+    <string name="bottom_bar_remove">Remove %1$s from the bar</string>
+    <string name="bottom_bar_add">Add %1$s to the bar</string>
+    <string name="bottom_bar_timer_active">%1$s, timer active</string>
+    <string name="bottom_bar_update_available">%1$s, update available</string>
     <!-- UpdatePrompt.kt -->
     <string name="update_prompt_download_apk">Download APK</string>
     <string name="update_prompt_what_s_new">What\'s new</string>

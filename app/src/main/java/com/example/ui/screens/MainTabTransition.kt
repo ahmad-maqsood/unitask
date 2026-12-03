@@ -33,9 +33,14 @@ private const val TAB_SLIDE_FRACTION = 10
  * short drift with a fade, it looks the same whether you move one tab or four.
  *
  * @param isRtl true when the layout is right to left, where the bottom bar is mirrored too.
+ * @param positionOf where a tab sits in the bottom bar, counting from the start. The bar can be
+ * rearranged, so this is not always the order of [MainTab].
  */
-internal fun AnimatedContentTransitionScope<MainTab>.mainTabTransition(isRtl: Boolean): ContentTransform {
-    val movesForward = targetState.ordinal >= initialState.ordinal
+internal fun AnimatedContentTransitionScope<MainTab>.mainTabTransition(
+    isRtl: Boolean,
+    positionOf: (MainTab) -> Int = { it.ordinal }
+): ContentTransform {
+    val movesForward = positionOf(targetState) >= positionOf(initialState)
     // 1 means the new tab arrives from the right; -1 means from the left.
     val direction = if (movesForward != isRtl) 1 else -1
 

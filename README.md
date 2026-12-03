@@ -164,7 +164,7 @@ Each screen is also available separately: [**Deadlines**](docs/screenshots/deadl
 
 1. Open the [latest release](https://github.com/ahmad-maqsood/unitask/releases/latest).
 2. Download the `.apk` file and open it on your phone. If Android asks, allow installation from your browser or file manager.
-3. To update an existing installation, use the update button in the top bar or open **Settings, About and help, Check for updates**. The check compares your installed version with the tag of the newest GitHub release. If the check does not work, open **Settings, About and help, Latest release** to go straight to the download page.
+3. To update an existing installation, use the update button in the top bar or open **Settings, About and help, Check for updates**. The check compares your installed version with the tag of the newest GitHub release. If the check does not work, open **Settings, About and help, Latest release** to go straight to the download page. **Settings, About and help, Changelog** lists what changed in every release. Each release has a `changelog.json` attached (built by `.github/scripts/changelog_json.py`), which the app downloads and keeps a copy of, so the list also opens without internet. **Website** opens the UniTask site.
 
 UniTask requires **Android 7.0 (API 24)** or newer.
 
@@ -214,7 +214,7 @@ Without a `.env` file the app still builds, using the placeholders, but groups w
 - **Courses.** Modules, credit hours, instructors and colour tags, which timetable slots and assignments inherit.
 - **Repeating tasks.** Tasks can repeat daily, on weekdays, weekly, every two weeks, monthly or yearly. A completed repeating task moves to its next due date and its checklist is reset.
 - **Welcome screens.** On a first install, a short welcome and a setup page ask for notifications and battery optimization, with a Skip button. People who already use the app go straight to it.
-- **Get started card.** A checklist on the Deadlines tab for new users: allow notifications, turn off battery optimization, then add a course, a deadline, a reminder and a class, try the timer and back up. The two phone-setting steps are read live from the phone, so they un-tick if you turn the setting off again.
+- **Get started card.** A checklist on the Deadlines tab for new users: allow notifications, turn off battery optimization, then add a course, a deadline, a reminder and a class, try the timer and back up. The two phone-setting steps are read live from the phone, so they un-tick if you turn the setting off again. Under the steps, **Help guide** opens the guide and **Website** opens the UniTask site.
 - **My tasks.** A separate to-do list for items that are not coursework, with quick add, swipe to complete or delete with undo, and sections for overdue, today, tomorrow, later and done. One-time tasks can use **Delete when done**, which removes them the day after they are finished.
 
 ### Progress
@@ -268,10 +268,15 @@ Without a `.env` file the app still builds, using the placeholders, but groups w
 - Optional alarm-style ringing for high-priority tasks, class reminders and a daily morning summary.
 - Notifications are grouped by type to keep the notification shade readable.
 - **Notification history.** Review past alerts, see unread counts and jump back to the relevant item; daily summaries remain available in the history.
-- The **UniTask Today** home-screen widget shows today's classes and tasks. Tapping a row opens the app.
+- The **UniTask Today** home-screen widget shows today's classes and tasks, an overdue count, and a **Coming up** list of up to four tasks due in the next seven days (with "Tomorrow" or the date), so it is useful even on a quiet day. Tapping a row opens the app.
 
 ### Personalisation
 
+- **Customizable bottom bar.** Open **More, Bottom bar** to arrange the tabs the way you use them:
+  - Move a tab earlier or later with the arrow buttons.
+  - Hide a tab you do not use with the cross. A hidden tab still opens from links and notifications, and you can add it back at any time.
+  - Bring items out of the More menu into the bar: Timer, Settings, Notes, Progress, Recently deleted or Help. They open exactly as they do from More, with the same full-screen pages, and they leave the More menu while they are in the bar. The Timer item shows a dot while a timer runs and Settings shows one when an update is available.
+  - The bar holds up to five items and always keeps at least one tab. **Reset** brings back the original five. The layout is saved on the phone, and Back returns to the first tab in the bar.
 - Light, dark or system theme, and eleven accent colours: Indigo, Ocean teal, Forest green, Rose, Sunset orange, Violet, Cobalt blue, Golden amber, Graphite, Mocha and Plum.
 - Themed icon on Android 13 and newer.
 - Notification sounds: the phone default, four built-in sounds or any ringtone on the phone. Each sound has its own notification channel, so Android remembers the volume you set.
@@ -344,7 +349,7 @@ app/src/main/java/com/example/
   ui/
     screens/       Compose screens, dialogs and ViewModels
     theme/         Colours, accent themes, typography, theme preference
-  util/            Supabase client, local backup, update checker, announcements,
+  util/            Supabase client, local backup, update checker, changelog, bottom bar layout, announcements,
                    attachments, notification sounds, .ics export, QR codes,
                    progress statistics, Get started steps, RunLogged
     crash/         Local crash log and crash reporter

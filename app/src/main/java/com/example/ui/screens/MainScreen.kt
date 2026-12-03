@@ -1077,19 +1077,19 @@ fun MainScreen(
         }
     }
 
-    ScreenOverlay(visible = showProgress) {
+    ScreenOverlay(visible = showProgress, onPredictiveBack = { showProgress = false }) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ProgressScreen(onClose = { showProgress = false })
         }
     }
 
-    ScreenOverlay(visible = showRecentlyDeleted) {
+    ScreenOverlay(visible = showRecentlyDeleted, onPredictiveBack = { showRecentlyDeleted = false }) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             RecentlyDeletedScreen(onClose = { showRecentlyDeleted = false })
         }
     }
 
-    ScreenOverlay(visible = showArchivedSemesters) {
+    ScreenOverlay(visible = showArchivedSemesters, onPredictiveBack = { showArchivedSemesters = false }) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             ArchivedSemestersScreen(
                 semesters = archivedSemesters,

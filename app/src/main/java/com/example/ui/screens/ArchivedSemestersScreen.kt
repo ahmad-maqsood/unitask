@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,10 +59,6 @@ fun ArchivedSemestersScreen(
     onClose: () -> Unit
 ) {
     var semesterToDelete by remember { mutableStateOf<ArchivedSemesterSummary?>(null) }
-
-    BackHandler(enabled = true) {
-        onClose()
-    }
 
     Scaffold(
         modifier = Modifier

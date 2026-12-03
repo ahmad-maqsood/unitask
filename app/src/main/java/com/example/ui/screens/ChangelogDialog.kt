@@ -120,6 +120,7 @@ fun ChangelogDialog(onDismiss: () -> Unit) {
                         ReleaseCard(
                             release = release,
                             installed = Changelog.isInstalled(release.tag, installedVersion),
+                            isNew = !release.prerelease && UpdateChecker.isNewer(release.tag, installedVersion),
                             expanded = expanded,
                             onClick = { expandedTag = if (expanded) "" else release.tag }
                         )
@@ -142,7 +143,7 @@ fun ChangelogDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ReleaseCard(release: ReleaseNote, installed: Boolean, expanded: Boolean, onClick: () -> Unit) {
+private fun ReleaseCard(release: ReleaseNote, installed: Boolean, isNew: Boolean, expanded: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -159,22 +160,32 @@ private fun ReleaseCard(release: ReleaseNote, installed: Boolean, expanded: Bool
             val details = listOfNotNull(
                 formatReleaseDate(release.publishedAt),
                 if (release.prerelease) stringResource(R.string.changelog_prerelease) else null,
+                if (isNew) stringResource(R.string.changelog_new) else null,
                 if (installed) stringResource(R.string.changelog_installed) else null
             ).joinToString(" · ")
             if (details.isNotEmpty()) {
                 Text(
                     details,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (installed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (installed || isNew) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (expanded) {
-                val notes = remember(release.body) { UpdateChecker.releaseNotesToPlainText(release.body, maxChars = 6000) }
-                Text(
-                    text = notes.ifEmpty { stringResource(R.string.changelog_no_notes) },
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
+                val notes = remember(release.body) { changelogMarkdown(release.body) }
+                if (notes.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.changelog_no_notes),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                } else {
+                    // Same renderer as notes: headings, bullets and links (only https, http and mailto open).
+                    MarkdownSnippet(
+                        markdown = notes,
+                        onToggleChecklist = {},
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
             }
         }
         Icon(
@@ -206,3 +217,14 @@ private fun formatReleaseDate(iso: String): String? {
 private fun formatDateTime(millis: Long): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
         .format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
+
+/**
+ * A release description ready for the Markdown renderer: GitHub's hidden comments and images are
+ * removed (the renderer has no pictures here), and an empty result means there is nothing to show.
+ */
+internal fun changelogMarkdown(body: String): String =
+    body.replace("\r\n", "\n")
+        .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+        .replace(Regex("!\\[[^\\]]*]\\([^)]*\\)"), "")
+        .replace(Regex("\\n{3,}"), "\n\n")
+        .trim()

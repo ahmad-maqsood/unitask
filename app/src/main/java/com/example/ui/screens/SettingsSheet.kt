@@ -668,6 +668,8 @@ fun SettingsButton(
                                         title = stringResource(R.string.settings_changelog),
                                         subtitle = stringResource(R.string.settings_changelog_summary),
                                         onClick = { showChangelog = true },
+                                        // The same dot as on the settings button: a newer release is out.
+                                        trailing = if (available != null) ({ Badge() }) else null,
                                         testTag = "settings_changelog_row"
                                     )
                                     if (showChangelog) ChangelogDialog(onDismiss = { showChangelog = false })

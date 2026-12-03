@@ -705,6 +705,7 @@
     <string name="changelog_all_releases">تمام ریلیزز</string>
     <string name="changelog_installed">انسٹال شدہ</string>
     <string name="changelog_prerelease">پری ریلیز</string>
+    <string name="changelog_new">نیا</string>
     <string name="changelog_no_notes">اس ریلیز کے لیے کوئی نوٹس نہیں ہیں۔</string>
     <string name="settings_source_code">سورس کوڈ</string>
     <string name="settings_latest_release">تازہ ترین ریلیز</string>

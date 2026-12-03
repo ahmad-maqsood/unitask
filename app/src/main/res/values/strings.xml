@@ -761,6 +761,7 @@
     <string name="changelog_all_releases">All releases</string>
     <string name="changelog_installed">Installed</string>
     <string name="changelog_prerelease">Pre-release</string>
+    <string name="changelog_new">New</string>
     <string name="changelog_no_notes">No notes for this release.</string>
     <string name="settings_source_code">Source code</string>
     <string name="settings_latest_release">Latest release</string>

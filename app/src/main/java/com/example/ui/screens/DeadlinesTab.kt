@@ -15,6 +15,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.listSaver
+import android.content.Intent
+import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -361,14 +364,25 @@ fun DeadlinesTab(
 
         if (showGetStarted) {
             item(key = "get_started_card") {
+                val cardContext = LocalContext.current
+                var showHelpGuide by rememberSaveable { mutableStateOf(false) }
                 GetStartedCard(
                     done = getStartedShown,
                     onStepClick = onGetStartedStepClick,
                     onDismiss = {
                         getStartedDismissed = true
                         getStartedPrefs.dismissed = true
+                    },
+                    onOpenGuide = { showHelpGuide = true },
+                    onOpenWebsite = {
+                        try {
+                            cardContext.startActivity(Intent(Intent.ACTION_VIEW, SITE_URL.toUri()))
+                        } catch (_: Exception) {
+                            Toast.makeText(cardContext, cardContext.getString(R.string.toast_no_app_can_open_this), Toast.LENGTH_SHORT).show()
+                        }
                     }
                 )
+                if (showHelpGuide) FeatureGuideDialog(onDismiss = { showHelpGuide = false })
             }
         }
 

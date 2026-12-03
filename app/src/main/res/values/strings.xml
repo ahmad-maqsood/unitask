@@ -1262,6 +1262,7 @@
     <string name="trash_tab_tasks">Tasks</string>
     <string name="trash_tab_notes">Notes</string>
     <string name="trash_tab_classes">Classes</string>
+    <string name="get_started_help_guide">Help guide</string>
     <string name="get_started_tap_to_start">Tap to start</string>
     <string name="quick_date_today">Today</string>
     <string name="quick_date_tomorrow">Tomorrow</string>

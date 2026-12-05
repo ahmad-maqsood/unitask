@@ -33,7 +33,8 @@ import com.example.util.BottomBarLayout
 
 /**
  * Settings for the bottom bar, opened from the More menu. The person can put the tabs in any order,
- * hide the ones they do not use, and bring Timer, Settings and the other More items into the bar.
+ * move the ones they do not use into the More menu, and bring Timer, Settings and the other More items
+ * into the bar.
  *
  * Every change is passed to [onChange] at once (the caller saves it), so there is no Save button.
  * Arrow buttons move an item one place at a time: slower than dragging, but it works with
@@ -122,7 +123,7 @@ fun CustomizeBottomBarDialog(
                         BarRow(
                             item = entry,
                             label = label,
-                            note = stringResource(if (entry.isMainTab) R.string.bottom_bar_hidden_tab else R.string.bottom_bar_in_more)
+                            note = stringResource(R.string.bottom_bar_in_more)
                         ) {
                             IconButton(
                                 onClick = { onChange(BottomBarLayout.add(layout, entry)) },

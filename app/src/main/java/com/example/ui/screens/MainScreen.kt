@@ -455,8 +455,13 @@ fun MainScreen(
         onOpenProgress = { showProgress = true }
     )
     // A More item that was brought into the bottom bar leaves the More menu; Bottom bar settings always stay.
-    val barToolTags = barLayout.mapNotNull { it.toolsTileTag }
-    val tools = allTools.filterNot { it.testTag in barToolTags } + ToolEntry(
+    val barToolTags = barLayout.map { it.toolsTileTag }
+    // A main tab that was taken out of the bar lives in More: its tile opens it in the main screen.
+    val movedTabTiles = buildMainTabTiles(barLayout) { tab ->
+        barToolKey = null
+        viewModel.setTab(tab)
+    }
+    val tools = movedTabTiles + allTools.filterNot { it.testTag in barToolTags } + ToolEntry(
         labelRes = R.string.tools_customize_bar,
         descriptionRes = R.string.tools_customize_bar_description,
         icon = Icons.Default.Tune,

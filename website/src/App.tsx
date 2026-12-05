@@ -11,6 +11,7 @@ import { Navbar } from './components/Navbar';
 import { ProductStage } from './components/ProductStage';
 import { PRIVACY_POLICY, TERMS_OF_USE } from './data/legal';
 import { useAccentTheme } from './hooks/useAccentTheme';
+import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { useLatestRelease } from './hooks/useLatestRelease';
 import { useRepoMetadata } from './hooks/useRepoMetadata';
 import { useTheme } from './hooks/useTheme';
@@ -23,6 +24,7 @@ const ROUTE_TITLES: Record<PageRoute, string> = {
 };
 
 export default function App() {
+  useAutoRefresh();
   const { release } = useLatestRelease();
   const { metadata } = useRepoMetadata();
   const { theme, toggleTheme } = useTheme();

@@ -8,10 +8,27 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {
   const base = process.env.VITE_BASE_PATH || '/';
+  // Unique per build, so open pages can tell that a newer deploy exists.
+  const buildId = Date.now().toString(36);
 
   return {
     base,
-    plugins: [react(), tailwindcss()],
+    define: { __BUILD_ID__: JSON.stringify(buildId) },
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: 'emit-version-file',
+        apply: 'build' as const,
+        generateBundle() {
+          this.emitFile({
+            type: 'asset' as const,
+            fileName: 'version.json',
+            source: JSON.stringify({ buildId }),
+          });
+        },
+      },
+    ],
     build: {
       outDir: 'dist',
       emptyOutDir: true,

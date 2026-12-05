@@ -8,21 +8,30 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,9 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import com.example.R
 import com.example.util.Changelog
@@ -52,9 +64,11 @@ import java.time.format.FormatStyle
 private const val ALL_RELEASES_URL = "https://github.com/ahmad-maqsood/unitask/releases"
 
 /**
- * Settings > About & help > Changelog: what changed in every published version. The saved list shows
- * at once, then the newest one is downloaded. Without internet the saved list stays on screen.
+ * Settings > About & help > Changelog: what changed in every published version. It opens full screen,
+ * like the Markdown guide in Notes (back arrow and title on top). The saved list shows at once, then
+ * the newest one is downloaded. Without internet the saved list stays on screen.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangelogDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -88,59 +102,112 @@ fun ChangelogDialog(onDismiss: () -> Unit) {
         if (expandedTag == null) expandedTag = releases.firstOrNull()?.tag
     }
 
-    AlertDialog(
+    // Back (system or arrow) closes it through onDismissRequest, like the guide's BackHandler.
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_changelog)) },
-        text = {
-            Column {
-                if (loading) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp))
-                }
-                val status = when {
-                    error != null && releases.isNotEmpty() -> stringResource(R.string.changelog_showing_saved, error.orEmpty())
-                    error != null -> error.orEmpty()
-                    loading && releases.isEmpty() -> stringResource(R.string.changelog_loading)
-                    releases.isEmpty() -> stringResource(R.string.changelog_empty)
-                    fetchedAt > 0L -> stringResource(R.string.changelog_last_updated, formatDateTime(fetchedAt))
-                    else -> null
-                }
-                if (status != null) {
-                    Text(
-                        text = status,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 10.dp)
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("changelog_screen"),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.surface,
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = stringResource(R.string.settings_changelog),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.testTag("changelog_back_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.common_back)
+                                )
+                            }
+                        },
+                        actions = {
+                            IconButton(
+                                onClick = { openUrl(context, ALL_RELEASES_URL, noAppMessage) },
+                                modifier = Modifier.testTag("changelog_all_releases_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                    contentDescription = stringResource(R.string.changelog_all_releases)
+                                )
+                            }
+                            IconButton(
+                                enabled = !loading,
+                                onClick = { refreshCount++ },
+                                modifier = Modifier.testTag("changelog_refresh_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = stringResource(R.string.changelog_refresh)
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
                     )
                 }
-                LazyColumn(
-                    modifier = Modifier.weight(1f, fill = false),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) { innerPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
                 ) {
-                    items(releases, key = { it.tag }) { release ->
-                        val expanded = expandedTag == release.tag
-                        ReleaseCard(
-                            release = release,
-                            installed = Changelog.isInstalled(release.tag, installedVersion),
-                            isNew = !release.prerelease && UpdateChecker.isNewer(release.tag, installedVersion),
-                            expanded = expanded,
-                            onClick = { expandedTag = if (expanded) "" else release.tag }
+                    if (loading) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    val status = when {
+                        error != null && releases.isNotEmpty() -> stringResource(R.string.changelog_showing_saved, error.orEmpty())
+                        error != null -> error.orEmpty()
+                        loading && releases.isEmpty() -> stringResource(R.string.changelog_loading)
+                        releases.isEmpty() -> stringResource(R.string.changelog_empty)
+                        fetchedAt > 0L -> stringResource(R.string.changelog_last_updated, formatDateTime(fetchedAt))
+                        else -> null
+                    }
+                    if (status != null) {
+                        Text(
+                            text = status,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)
                         )
+                    }
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("changelog_list"),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(releases, key = { it.tag }) { release ->
+                            val expanded = expandedTag == release.tag
+                            ReleaseCard(
+                                release = release,
+                                installed = Changelog.isInstalled(release.tag, installedVersion),
+                                isNew = !release.prerelease && UpdateChecker.isNewer(release.tag, installedVersion),
+                                expanded = expanded,
+                                onClick = { expandedTag = if (expanded) "" else release.tag }
+                            )
+                        }
                     }
                 }
             }
-        },
-        dismissButton = {
-            Row {
-                TextButton(onClick = { openUrl(context, ALL_RELEASES_URL, noAppMessage) }) {
-                    Text(stringResource(R.string.changelog_all_releases))
-                }
-                TextButton(enabled = !loading, onClick = { refreshCount++ }) {
-                    Text(stringResource(R.string.changelog_refresh))
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } }
-    )
+        }
+    }
 }
 
 @Composable

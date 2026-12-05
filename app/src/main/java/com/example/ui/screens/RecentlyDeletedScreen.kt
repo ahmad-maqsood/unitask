@@ -72,7 +72,9 @@ import com.example.ui.theme.rememberCourseColor
 @Composable
 fun RecentlyDeletedScreen(
     onClose: () -> Unit,
-    viewModel: RecentlyDeletedViewModel = viewModel()
+    viewModel: RecentlyDeletedViewModel = viewModel(),
+    // True when Recently deleted sits in the bottom bar and is shown inside the main screen like a tab: no back arrow.
+    embedded: Boolean = false
 ) {
     val context = LocalContext.current
     val uiResources = androidx.compose.ui.platform.LocalResources.current
@@ -117,14 +119,16 @@ fun RecentlyDeletedScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.testTag("recently_deleted_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back)
-                        )
+                    if (!embedded) {
+                        IconButton(
+                            onClick = onClose,
+                            modifier = Modifier.testTag("recently_deleted_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back)
+                            )
+                        }
                     }
                 },
                 actions = {

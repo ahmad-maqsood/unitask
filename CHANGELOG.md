@@ -2,6 +2,27 @@
 
 All notable changes to UniTask are documented in this file.
 
+## [4.9.2] - 05-12-2026
+[Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v4.9.2)
+
+### Added
+- Added customizable bottom navigation bar allowing users to reorder, hide, or promote up to five items.
+- Added 'More' menu tiles to access items removed from the bottom navigation bar.
+- Added in-app changelog in 'About & help' with support for JSON/GitHub API fetching and update indicators.
+- Added 'Coming up' section to the Today widget showing deadlines for the next 7 days.
+- Implemented predictive back gesture support for Progress, Recently Deleted, and Archived Semesters screens.
+
+### Improved
+- Updated 'Customize bottom bar' screen to a full-screen layout to prevent text wrapping.
+- Optimized navigation behavior so Notes, Timer, Progress, and Recently Deleted open within the main screen while keeping the navigation bar visible.
+- Website: Optimized performance for mobile devices by disabling backdrop blur effects and adding a solid background to the sticky header.
+
+### Developer & project maintenance
+- Website: Added GitHub repository link to the header.
+- Website: Implemented an auto-refresh mechanism that checks for new builds every 60 seconds.
+- Enhanced build security by pinning GitHub Actions to specific commit SHAs.
+- Implemented hash-checking for the Pillow dependency in documentation workflows.
+
 ## [4.9.0] - 03-12-2026
 [Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v4.9.0)
 

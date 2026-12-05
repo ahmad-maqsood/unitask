@@ -386,6 +386,19 @@ fun MainScreen(
     val barPrefs = remember { BottomBarPrefs(context) }
     var barLayout by remember { mutableStateOf(barPrefs.layout) }
     var showCustomizeBar by rememberSaveable { mutableStateOf(false) }
+    // A More item (Notes, Timer, Progress, Recently deleted) that sits in the bar opens here, inside the main
+    // screen like a tab, instead of over it. This is the saved key of that item.
+    var barToolKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeBarTool = BarItem.entries.firstOrNull { it.key == barToolKey && it.opensInMainScreen && it in barLayout }
+    // True while that page needs the whole screen (a note open in the editor, the timer in full screen).
+    var barToolImmersive by remember { mutableStateOf(false) }
+    val openTimer: () -> Unit = {
+        if (BarItem.TIMER in barLayout) {
+            barToolKey = BarItem.TIMER.key
+        } else {
+            showTimer = true
+        }
+    }
     // The timer notification asks for the Timer screen through the ViewModel. Other full-screen
     // panels are closed first, because some are drawn above the Timer and would hide it.
     LaunchedEffect(openTimerRequest) {
@@ -397,7 +410,7 @@ fun MainScreen(
             showArchivedSemesters = false
             showArchiveCoursesSheet = false
             showSearch = false
-            showTimer = true
+            openTimer()
             viewModel.onTimerOpened()
         }
     }
@@ -452,6 +465,11 @@ fun MainScreen(
     )
     // Back returns to the first tab in the bar, which is Deadlines unless the person moved or hid it.
     val homeTab = BottomBarLayout.homeTab(barLayout).mainTab() ?: MainTab.DEADLINES
+    // Leaving a page that sits in the bar works like Back from any other tab: it returns to the first tab.
+    val leaveBarTool: () -> Unit = {
+        barToolKey = null
+        viewModel.setTab(homeTab)
+    }
     // Only the tab the app starts on is corrected: a link or notification may open a hidden tab on purpose.
     LaunchedEffect(Unit) {
         if (currentTab == MainTab.DEADLINES && BarItem.DEADLINES !in barLayout) viewModel.setTab(homeTab)
@@ -463,6 +481,7 @@ fun MainScreen(
         when {
             showArchivedSemesters -> showArchivedSemesters = false
             showSearch -> showSearch = false
+            activeBarTool != null -> leaveBarTool()
             currentTab != homeTab -> viewModel.setTab(homeTab)
             else -> {
                 val now = System.currentTimeMillis()
@@ -488,7 +507,8 @@ fun MainScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            // A page that sits in the bar brings its own top bar.
+            if (activeBarTool == null) TopAppBar(
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -562,7 +582,8 @@ fun MainScreen(
             )
         },
         bottomBar = {
-                NavigationBar(
+                // Hidden only while a page in the bar needs the whole screen (note editor, full screen timer).
+                if (!(activeBarTool != null && barToolImmersive)) NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     windowInsets = NavigationBarDefaults.windowInsets
                 ) {
@@ -572,17 +593,20 @@ fun MainScreen(
                             val barTab = barItem.mainTab()
                             val barLabel = stringResource(barItem.labelRes)
                             MainNavBarItem(
-                                selected = barTab != null && currentTab == barTab,
+                                selected = if (barTab != null) {
+                                    activeBarTool == null && currentTab == barTab
+                                } else {
+                                    activeBarTool == barItem
+                                },
                                 onClick = {
                                     if (barTab != null) {
+                                        barToolKey = null
                                         viewModel.setTab(barTab)
+                                    } else if (barItem.opensInMainScreen) {
+                                        // A page in the bar opens inside the main screen, like a tab.
+                                        barToolKey = barItem.key
                                     } else {
-                                        // A More item opens exactly as it does from the More menu.
                                         when (barItem) {
-                                            BarItem.NOTES -> showNotes = true
-                                            BarItem.TIMER -> showTimer = true
-                                            BarItem.PROGRESS -> showProgress = true
-                                            BarItem.RECENTLY_DELETED -> showRecentlyDeleted = true
                                             BarItem.HELP -> showHelp = true
                                             BarItem.SETTINGS -> settingsOpenRequest = SettingsOpenRequest(null)
                                             else -> Unit
@@ -617,7 +641,7 @@ fun MainScreen(
             var fabTab by remember { mutableStateOf(MainTab.DEADLINES) }
             if (currentTab != MainTab.GROUPS) fabTab = currentTab
             AnimatedVisibility(
-                visible = currentTab != MainTab.GROUPS,
+                visible = currentTab != MainTab.GROUPS && activeBarTool == null,
                 enter = scaleIn(animationSpec = tween(200, easing = LinearOutSlowInEasing), initialScale = 0.6f) +
                     fadeIn(animationSpec = tween(160)),
                 exit = scaleOut(animationSpec = tween(140, easing = FastOutLinearInEasing), targetScale = 0.6f) +
@@ -658,7 +682,14 @@ fun MainScreen(
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        Column(
+        if (activeBarTool != null) {
+            EmbeddedBarTool(
+                item = activeBarTool,
+                bottomPadding = innerPadding.calculateBottomPadding(),
+                onLeave = leaveBarTool,
+                onImmersiveChange = { barToolImmersive = it }
+            )
+        } else Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -829,7 +860,7 @@ fun MainScreen(
                                             viewModel.openAddCourseDialog()
                                         }
                                     }
-                                    GetStartedStep.TIMER -> showTimer = true
+                                    GetStartedStep.TIMER -> openTimer()
                                     GetStartedStep.BACKUP ->
                                         settingsOpenRequest = SettingsOpenRequest(SettingsPage.Backup)
                                     GetStartedStep.NOTIFICATIONS -> {
@@ -1104,6 +1135,8 @@ fun MainScreen(
             onChange = { newLayout ->
                 barLayout = newLayout
                 barPrefs.layout = newLayout
+                // A page that was taken out of the bar no longer opens inside the main screen.
+                if (BarItem.entries.none { it.key == barToolKey && it in newLayout }) barToolKey = null
                 // Hiding the tab that is open moves to the first tab still in the bar.
                 val tabsLeft = newLayout.mapNotNull { it.mainTab() }
                 if (tabsLeft.isNotEmpty() && currentTab !in tabsLeft) viewModel.setTab(tabsLeft.first())

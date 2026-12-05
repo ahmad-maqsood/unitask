@@ -27,6 +27,18 @@ internal fun BarItem.mainTab(): MainTab? = when (this) {
     else -> null
 }
 
+/**
+ * True for the More items that are whole pages (Notes, Timer, Progress, Recently deleted). From the More
+ * menu they open full screen, but once one sits in the bottom bar it is shown inside the main screen like
+ * a tab, with the bar still in view. Help is a dialog and Settings is a sheet, so those open the same way
+ * wherever they are.
+ */
+internal val BarItem.opensInMainScreen: Boolean
+    get() = this == BarItem.NOTES ||
+        this == BarItem.TIMER ||
+        this == BarItem.PROGRESS ||
+        this == BarItem.RECENTLY_DELETED
+
 @get:StringRes
 internal val BarItem.labelRes: Int
     get() = when (this) {

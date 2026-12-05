@@ -14,6 +14,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,7 +38,11 @@ import kotlinx.coroutines.withContext
 @Composable
 fun NotesHost(
     onClose: () -> Unit,
-    viewModel: NotesViewModel = viewModel()
+    viewModel: NotesViewModel = viewModel(),
+    // True when Notes sits in the bottom bar and is shown inside the main screen like a tab: no back arrow.
+    embedded: Boolean = false,
+    // Tells the main screen when a note is open in the editor, so it can hide its bottom bar meanwhile.
+    onImmersiveChange: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val uiResources = androidx.compose.ui.platform.LocalResources.current
@@ -57,6 +62,9 @@ fun NotesHost(
             NoteImages.cleanupOrphans(context.applicationContext, db.noteDao())
         }
     }
+
+    LaunchedEffect(editorTarget) { onImmersiveChange(editorTarget != null) }
+    DisposableEffect(Unit) { onDispose { onImmersiveChange(false) } }
 
     BackHandler(enabled = editorTarget == null && !showMarkdownGuide) {
         onClose()
@@ -111,7 +119,8 @@ fun NotesHost(
                 onClose = onClose,
                 onOpenGuide = { showMarkdownGuide = true },
                 viewModel = viewModel,
-                snackbarHostState = snackbarHostState
+                snackbarHostState = snackbarHostState,
+                embedded = embedded
             )
         }
     }

@@ -117,10 +117,16 @@ import java.time.ZoneId
 @Composable
 fun TimerScreen(
     onClose: () -> Unit,
-    controller: TimerController = TimerController.get(LocalContext.current)
+    controller: TimerController = TimerController.get(LocalContext.current),
+    // True when the Timer sits in the bottom bar and is shown inside the main screen like a tab: no back arrow.
+    embedded: Boolean = false,
+    // Tells the main screen when the timer goes full screen, so it can hide its bottom bar meanwhile.
+    onFullscreenChange: (Boolean) -> Unit = {}
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
     var fullscreen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(fullscreen) { onFullscreenChange(fullscreen) }
+    DisposableEffect(Unit) { onDispose { onFullscreenChange(false) } }
     var keepAwakeInFullscreen by rememberSaveable { mutableStateOf(controller.keepScreenOnInFullscreen()) }
     var showCustomDialog by rememberSaveable { mutableStateOf(false) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
@@ -293,14 +299,16 @@ fun TimerScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(
-                            onClick = onClose,
-                            modifier = Modifier.testTag("timer_back_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.common_back)
-                            )
+                        if (!embedded) {
+                            IconButton(
+                                onClick = onClose,
+                                modifier = Modifier.testTag("timer_back_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.common_back)
+                                )
+                            }
                         }
                     },
                     actions = {

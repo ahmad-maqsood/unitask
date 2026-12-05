@@ -52,7 +52,9 @@ import com.example.util.DateFormats
 @Composable
 fun ProgressScreen(
     onClose: () -> Unit,
-    viewModel: ProgressViewModel = viewModel()
+    viewModel: ProgressViewModel = viewModel(),
+    // True when Progress sits in the bottom bar and is shown inside the main screen like a tab: no back arrow.
+    embedded: Boolean = false
 ) {
     val summary by viewModel.summary.collectAsStateWithLifecycle()
 
@@ -64,8 +66,10 @@ fun ProgressScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.progress_progress)) },
                 navigationIcon = {
-                    IconButton(onClick = onClose, modifier = Modifier.testTag("progress_back_button")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    if (!embedded) {
+                        IconButton(onClick = onClose, modifier = Modifier.testTag("progress_back_button")) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        }
                     }
                 }
             )

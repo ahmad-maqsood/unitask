@@ -119,7 +119,10 @@ fun NotesScreen(
     onClose: () -> Unit,
     onOpenGuide: () -> Unit,
     viewModel: NotesViewModel = viewModel(),
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    // True when Notes sits in the bottom bar and is shown inside the main screen like a tab: no back arrow
+    // (the arrow that cancels a selection stays).
+    embedded: Boolean = false
 ) {
     val notes by viewModel.notes.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -256,14 +259,16 @@ fun NotesScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { if (selectionMode) viewModel.clearSelection() else onClose() },
-                        modifier = Modifier.testTag("notes_back_button")
-                    ) {
-                        Icon(
-                            imageVector = if (selectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(if (selectionMode) R.string.notes_cancel_selection else R.string.common_back)
-                        )
+                    if (selectionMode || !embedded) {
+                        IconButton(
+                            onClick = { if (selectionMode) viewModel.clearSelection() else onClose() },
+                            modifier = Modifier.testTag("notes_back_button")
+                        ) {
+                            Icon(
+                                imageVector = if (selectionMode) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(if (selectionMode) R.string.notes_cancel_selection else R.string.common_back)
+                            )
+                        }
                     }
                 },
                 actions = {

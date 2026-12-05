@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
-import { Download, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowUpRight, Download, Menu, Moon, Sun, X } from 'lucide-react';
+import { REPO_URL } from '../data/content';
 import type { SiteTheme } from '../hooks/useTheme';
 import { resolveAssetUrl } from '../lib/release';
 import { getRouteHref, type PageRoute } from '../lib/routes';
@@ -100,7 +101,7 @@ export function Navbar({
               key={link.hash}
               href={currentRoute === 'home' ? link.hash : `${homeHref}${link.hash}`}
               onClick={(event) => handleSectionClick(event, link.hash)}
-              className="group relative shrink-0 whitespace-nowrap py-1 text-sm font-medium text-slate-600 transition-colors hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"
+              className={`group relative shrink-0 whitespace-nowrap py-1 text-sm font-medium text-slate-600 transition-colors hover:text-slate-950 dark:text-slate-400 dark:hover:text-white ${link.hash === '#download' ? 'md:hidden lg:inline' : ''}`}
             >
               <span>{link.label}</span>
               <span
@@ -114,6 +115,17 @@ export function Navbar({
 
         {/* Zone 3: Theme toggle + Primary Download action + Mobile menu trigger */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub repository"
+            className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-slate-900/10 bg-white/85 px-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-900/20 hover:text-slate-950 sm:h-10 sm:px-3 sm:text-sm dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/20 dark:hover:text-white"
+          >
+            <span>GitHub</span>
+            <ArrowUpRight className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
+          </a>
+
           <button
             type="button"
             onClick={onToggleTheme}
@@ -133,7 +145,7 @@ export function Navbar({
             className="accent-btn inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-all hover:-translate-y-0.5 sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
           >
             <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-            <span>Download</span>
+            <span className="max-[399px]:sr-only">Download</span>
             <span className="hidden font-mono text-xs text-white/85 lg:inline">
               {version}
             </span>

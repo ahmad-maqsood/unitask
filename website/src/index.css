@@ -204,3 +204,32 @@
     scroll-behavior: auto;
   }
 }
+
+/*
+ * Phones and other touch devices: backdrop blur and large blur filters are re-rendered
+ * while scrolling and are the usual cause of stutter on mobile GPUs. Turn them off here;
+ * laptops with a mouse keep the full effect.
+ */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Decorative glows. */
+  .blur-3xl,
+  .blur-2xl {
+    display: none;
+  }
+
+  /* The sticky header needs a near-solid fill once it no longer blurs what is behind it. */
+  header.sticky {
+    background-color: #f6f7fa;
+  }
+
+  .dark header.sticky {
+    background-color: #080a10;
+  }
+}

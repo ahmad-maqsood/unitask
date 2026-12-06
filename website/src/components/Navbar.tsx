@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
-import { ArrowUpRight, Download, Menu, Moon, Sun, X } from 'lucide-react';
-import { REPO_URL } from '../data/content';
+import { ArrowUpRight, Download, Mail, Menu, Moon, Sun, X } from 'lucide-react';
+import { CONTACT_EMAIL, REPO_URL } from '../data/content';
 import type { SiteTheme } from '../hooks/useTheme';
 import { resolveAssetUrl } from '../lib/release';
 import { getRouteHref, type PageRoute } from '../lib/routes';
@@ -126,6 +126,16 @@ export function Navbar({
             <ArrowUpRight className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
           </a>
 
+          {/* On phones the bar is full: the email sits at the top of the menu drawer instead. */}
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            aria-label={`Email ${CONTACT_EMAIL}`}
+            title={CONTACT_EMAIL}
+            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-900/10 bg-white/85 text-slate-700 transition-colors hover:border-slate-900/20 hover:text-slate-950 sm:inline-flex dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/20 dark:hover:text-white"
+          >
+            <Mail className="h-4 w-4" aria-hidden="true" />
+          </a>
+
           <button
             type="button"
             onClick={onToggleTheme}
@@ -196,6 +206,14 @@ export function Navbar({
                 </a>
               ))}
               <div className="my-1.5 border-t border-slate-900/[0.07] dark:border-white/[0.08]" />
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-900/[0.05] hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+              >
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{CONTACT_EMAIL}</span>
+              </a>
               <a
                 href={getRouteHref(import.meta.env.BASE_URL, 'privacy')}
                 onClick={(event) => {

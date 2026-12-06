@@ -316,11 +316,11 @@ export function LegalPage({ document, onNavigate }: LegalPageProps) {
                   Questions or data requests?
                 </p>
                 <a
-                  href="mailto:am9566222@gmail.com"
+                  href="mailto:ahmad.maqsood3516@gmail.com"
                   className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs font-medium accent-text hover:underline"
                 >
                   <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>am9566222@gmail.com</span>
+                  <span>ahmad.maqsood3516@gmail.com</span>
                 </a>
               </div>
             </nav>

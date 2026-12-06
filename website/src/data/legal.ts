@@ -184,7 +184,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: 'Contact',
       emailContact: {
         prefix: 'Questions or deletion requests:',
-        email: 'am9566222@gmail.com',
+        email: 'ahmad.maqsood3516@gmail.com',
       },
     },
   ],
@@ -328,7 +328,7 @@ export const TERMS_OF_USE: LegalDocument = {
       heading: 'Contact',
       emailContact: {
         prefix: 'Questions:',
-        email: 'am9566222@gmail.com',
+        email: 'ahmad.maqsood3516@gmail.com',
       },
     },
   ],

@@ -2,6 +2,31 @@
 
 All notable changes to UniTask are documented in this file.
 
+## [4.9.5] - 06-12-2026
+[Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v4.9.5)
+
+### Added
+- Added a fully customizable bottom navigation bar allowing users to reorder, hide, or promote up to five items.
+- Added a 'More' menu to access hidden navigation items.
+- Added a persistent red dot indicator in the 'More' menu to notify users of available app updates.
+- Added a 'Coming up' section to the 'Today' widget for deadlines within the next 7 days.
+- Added the ability to mark personal tasks as done directly from the 'Today' widget using a new check circle.
+- Added an in-app changelog to the 'About & help' section with support for JSON/GitHub API fetching.
+
+### Improved
+- Implemented predictive back gesture support for specific screens.
+- Added consistent slide and fade animations when switching between main tabs and 'More' pages.
+- Updated the accent color picker in Settings to a radio group for better accessibility.
+
+### Fixed
+- Resolved an issue where settings pages would shake during downward swipes.
+
+### Developer & project maintenance
+- Upgraded Kotlin plugins (compose and serialization) to 2.5.0 and KSP to 2.3.15.
+- Updated Android Compose Bill of Materials (BOM) to 2026.12.00.
+- Added a CI step to temporarily revert to Kotlin 2.4.21 during CodeQL analysis for compatibility.
+- Updated GitHub Actions for Pages and website dependencies including Vite and Motion.
+
 ## [4.9.2] - 05-12-2026
 [Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v4.9.2)
 

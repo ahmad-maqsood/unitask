@@ -1,6 +1,8 @@
 export const REPO_OWNER = 'ahmad-maqsood';
 export const REPO_NAME = 'unitask';
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
+/** Where people reach the author: pinned in the top bar and listed in the footer. */
+export const CONTACT_EMAIL = 'ahmad.maqsood3516@gmail.com';
 export const ISSUES_URL = `${REPO_URL}/issues`;
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;

@@ -1,4 +1,4 @@
-import { ISSUES_URL, LICENSE_URL, RELEASES_URL, REPO_URL } from '../data/content';
+import { CONTACT_EMAIL, ISSUES_URL, LICENSE_URL, RELEASES_URL, REPO_URL } from '../data/content';
 import { resolveAssetUrl } from '../lib/release';
 import { getRouteHref, type PageRoute } from '../lib/routes';
 
@@ -77,6 +77,12 @@ export function Footer({ currentRoute, licenseName, onNavigate }: FooterProps) {
             className="transition-colors hover:text-slate-950 dark:hover:text-white"
           >
             {licenseName || 'MIT License'}
+          </a>
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className="transition-colors hover:text-slate-950 dark:hover:text-white"
+          >
+            Email
           </a>
           <a
             href={privacyHref}

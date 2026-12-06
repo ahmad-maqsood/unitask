@@ -2,14 +2,22 @@ package com.example.widget
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.Action
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -29,12 +37,15 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.example.MainActivity
 import com.example.R
+import com.example.Repositories
+import com.example.data.local.TaskStatus
 import com.example.ui.theme.AccentColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +94,28 @@ class UniTaskWidget : GlanceAppWidget() {
 
 class UniTaskWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = UniTaskWidget()
+}
+
+/** Tells [CompleteTaskAction] which personal task the person ticked. */
+private val TaskIdKey = ActionParameters.Key<Long>("task_id")
+
+/**
+ * Runs when the circle next to a task is tapped. It uses the same repository call as ticking a
+ * task inside the app, so the Progress history, reminders, snoozes and repeating tasks all behave
+ * the same. The widget is redrawn afterwards, so the finished task leaves the list at once.
+ */
+class CompleteTaskAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val taskId = parameters[TaskIdKey] ?: return
+        try {
+            Repositories.app(context).updateTaskStatus(taskId, TaskStatus.COMPLETED)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("UniTask", "Mark as done from the widget failed", e)
+        }
+        UniTaskWidget.refresh(context)
+    }
 }
 
 private sealed interface WidgetRow {
@@ -227,21 +260,49 @@ private fun RowContent(context: Context, row: WidgetRow) {
         is WidgetRow.TaskLine -> {
             val t = row.item
             val label = if (t.label.isBlank()) "" else "${t.label}: "
+            val personalId = t.personalTaskId
             Row(
-                modifier = GlanceModifier.fillMaxWidth().padding(vertical = 6.dp).clickable(openAppAction(context, t)),
+                modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = t.timeText,
-                    modifier = GlanceModifier.width(68.dp),
-                    style = TextStyle(color = ColorText, fontSize = 13.sp)
-                )
-                Text(
-                    text = label + t.title,
-                    modifier = GlanceModifier.defaultWeight(),
-                    maxLines = 1,
-                    style = TextStyle(color = ColorText, fontSize = 13.sp)
-                )
+                if (personalId != null) {
+                    // Tap the circle to mark the task done.
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_widget_check_circle),
+                        contentDescription = context.getString(R.string.widget_mark_done, t.title),
+                        colorFilter = ColorFilter.tint(accentColor),
+                        modifier = GlanceModifier
+                            .size(32.dp)
+                            .padding(4.dp)
+                            .clickable(
+                                actionRunCallback<CompleteTaskAction>(
+                                    actionParametersOf(TaskIdKey to personalId)
+                                )
+                            )
+                    )
+                } else {
+                    // Group tasks are ticked in the app. The spacer keeps the titles lined up.
+                    Spacer(modifier = GlanceModifier.width(32.dp))
+                }
+                Row(
+                    modifier = GlanceModifier
+                        .defaultWeight()
+                        .padding(vertical = 4.dp)
+                        .clickable(openAppAction(context, t)),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = t.timeText,
+                        modifier = GlanceModifier.width(68.dp),
+                        style = TextStyle(color = ColorText, fontSize = 13.sp)
+                    )
+                    Text(
+                        text = label + t.title,
+                        modifier = GlanceModifier.defaultWeight(),
+                        maxLines = 1,
+                        style = TextStyle(color = ColorText, fontSize = 13.sp)
+                    )
+                }
             }
         }
 

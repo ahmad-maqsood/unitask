@@ -903,6 +903,7 @@
     <string name="widget_coming_up">آنے والے</string>
     <string name="widget_tomorrow">کل</string>
     <string name="widget_open_app">آج کا ڈیٹا لوڈ کرنے کے لیے UniTask کھولیں۔</string>
+    <string name="widget_mark_done">%1$s کو مکمل نشان زد کریں</string>
     <plurals name="widget_overdue">
         <item quantity="one">%1$d تاخیر شدہ</item>
         <item quantity="other">%1$d تاخیر شدہ</item>

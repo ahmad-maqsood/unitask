@@ -96,6 +96,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.AppDatabase
 import com.example.reminder.ClassReminderScheduler
 import com.example.reminder.DailySummaryScheduler
@@ -201,13 +202,12 @@ fun SettingsButton(
         onPauseOrDispose { }
     }
 
-    // Silent check when the app opens: only a found update is remembered.
-    LaunchedEffect(Unit) {
-        val result = UpdateChecker.checkIfDue(context)
-        if (result != null) updateResult = result
-    }
+    // An update found earlier is known straight away, and stays until the app is updated.
+    remember(context) { UpdateChecker.restore(context) }
+    // Silent check when the app opens.
+    LaunchedEffect(Unit) { UpdateChecker.checkIfDue(context) }
 
-    val available = updateResult as? UpdateResult.Available
+    val available by UpdateChecker.available.collectAsStateWithLifecycle()
     val currentVersion = remember(context) { UpdateChecker.currentVersion(context) }
     // Lets the More button show the update dot when this button itself is hidden.
     LaunchedEffect(available != null) { onUpdateAvailableChanged(available != null) }
@@ -753,7 +753,9 @@ fun SettingsButton(
                                         },
                                         testTag = "settings_request_feature_row"
                                     )
-                                    val statusText = when (val r = updateResult) {
+                                    val checked = updateResult
+                                    val shownResult = if (checked is UpdateResult.Failed) checked else available ?: checked
+                                    val statusText = when (val r = shownResult) {
                                         is UpdateResult.Available -> stringResource(R.string.settings_update_available_detail_format, r.latestVersion, currentVersion)
                                         is UpdateResult.UpToDate -> stringResource(R.string.settings_up_to_date_format, currentVersion)
                                         is UpdateResult.Failed -> r.message
@@ -777,11 +779,11 @@ fun SettingsButton(
                                         } else null,
                                         testTag = "settings_update_row"
                                     )
-                                    if (available != null) {
+                                    available?.let { update ->
                                         Button(
                                             onClick = {
                                                 try {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, available.pageUrl.toUri()))
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, update.pageUrl.toUri()))
                                                 } catch (_: Exception) {
                                                     Toast.makeText(context, resources.getString(R.string.toast_no_app_can_open_this), Toast.LENGTH_SHORT).show()
                                                 }

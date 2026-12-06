@@ -1,6 +1,7 @@
 package com.example.util
 
 import android.content.Context
+import androidx.core.content.edit
 import com.example.R
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -180,6 +181,36 @@ object UpdateChecker {
     /** The newest release when it is newer than this app, otherwise null. Shared by the pop-up, the bell and Settings. */
     val available: StateFlow<UpdateResult.Available?> = _available.asStateFlow()
 
+    private const val PREFS = "update_state"
+    private const val KEY_TAG = "available_tag"
+    private const val KEY_PAGE = "available_page"
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Keeps a found update on the phone, so it is still known after a restart without internet. */
+    internal fun remember(context: Context, update: UpdateResult.Available?) {
+        prefs(context).edit {
+            if (update == null) {
+                clear()
+            } else {
+                putString(KEY_TAG, update.latestVersion)
+                putString(KEY_PAGE, update.pageUrl)
+            }
+        }
+    }
+
+    /** Shares the saved update again, until this app is as new as it. Then it is forgotten. */
+    fun restore(context: Context) {
+        val tag = prefs(context).getString(KEY_TAG, null) ?: return
+        if (!isNewer(tag, currentVersion(context))) {
+            remember(context, null)
+            _available.value = null
+        } else if (_available.value == null) {
+            _available.value = UpdateResult.Available(tag, prefs(context).getString(KEY_PAGE, null) ?: RELEASES_PAGE)
+        }
+    }
+
     private const val CHECK_EVERY_MILLIS = 10 * 60 * 1000L
     private val checkLock = Mutex()
     @Volatile private var lastCheckMillis = 0L
@@ -189,6 +220,7 @@ object UpdateChecker {
         val result = fetch(context)
         if (result !is UpdateResult.Failed) {
             _available.value = result as? UpdateResult.Available
+            remember(context, _available.value)
             lastCheckMillis = System.currentTimeMillis()
         }
         return result

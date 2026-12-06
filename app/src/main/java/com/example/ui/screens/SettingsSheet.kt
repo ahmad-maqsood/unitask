@@ -203,7 +203,10 @@ fun SettingsButton(
     }
 
     // An update found earlier is known straight away, and stays until the app is updated.
-    remember(context) { UpdateChecker.restore(context) }
+    remember(context) {
+        UpdateChecker.restore(context)
+        true
+    }
     // Silent check when the app opens.
     LaunchedEffect(Unit) { UpdateChecker.checkIfDue(context) }
 

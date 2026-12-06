@@ -25,7 +25,7 @@ private const val TAB_SLIDE_MS = TAB_FADE_OUT_MS + TAB_FADE_IN_MS
 private const val TAB_SLIDE_FRACTION = 10
 
 /**
- * The transition between two main tabs.
+ * The transition between two pages of the bottom bar (main tabs, or More pages that sit in the bar).
  *
  * The old tab fades out while drifting a little towards where you came from, then the new tab fades
  * in while drifting into place. Going to a tab on the right moves the content left and the other
@@ -34,11 +34,11 @@ private const val TAB_SLIDE_FRACTION = 10
  *
  * @param isRtl true when the layout is right to left, where the bottom bar is mirrored too.
  * @param positionOf where a tab sits in the bottom bar, counting from the start. The bar can be
- * rearranged, so this is not always the order of [MainTab].
+ * rearranged by the person.
  */
-internal fun AnimatedContentTransitionScope<MainTab>.mainTabTransition(
+internal fun <T> AnimatedContentTransitionScope<T>.mainTabTransition(
     isRtl: Boolean,
-    positionOf: (MainTab) -> Int = { it.ordinal }
+    positionOf: (T) -> Int
 ): ContentTransform {
     val movesForward = positionOf(targetState) >= positionOf(initialState)
     // 1 means the new tab arrives from the right; -1 means from the left.

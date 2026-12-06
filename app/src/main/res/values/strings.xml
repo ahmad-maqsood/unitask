@@ -974,6 +974,7 @@
     <string name="widget_coming_up">Coming up</string>
     <string name="widget_tomorrow">Tomorrow</string>
     <string name="widget_open_app">Open UniTask to load today.</string>
+    <string name="widget_mark_done">Mark %1$s as done</string>
     <plurals name="widget_overdue">
         <item quantity="one">%1$d overdue</item>
         <item quantity="other">%1$d overdue</item>
@@ -1082,7 +1083,6 @@
     <string name="accent_graphite">Graphite</string>
     <string name="accent_mocha">Mocha</string>
     <string name="accent_plum">Plum</string>
-    <string name="accent_selected_desc">%1$s, selected</string>
     <string name="repeat_none">Does not repeat</string>
     <string name="repeat_daily">Every day</string>
     <string name="repeat_weekdays">Every weekday (Mon to Fri)</string>

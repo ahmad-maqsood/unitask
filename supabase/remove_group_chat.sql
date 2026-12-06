@@ -39,10 +39,6 @@ BEGIN
 
     -- 1. Personal data
     DELETE FROM public.group_done WHERE user_id = v_user_id;
-    DELETE FROM public.tasks      WHERE user_id = v_user_id;
-    DELETE FROM public.courses    WHERE user_id = v_user_id;
-    DELETE FROM public.slots      WHERE user_id = v_user_id;
-    DELETE FROM public.notes      WHERE user_id = v_user_id;
 
     -- 2. Owned groups: hand over to the oldest admin, else the oldest member, else delete the group
     FOR v_group IN SELECT id FROM public.groups WHERE owner_id = v_user_id LOOP

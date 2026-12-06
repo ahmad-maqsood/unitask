@@ -446,25 +446,37 @@ fun SettingsButton(
                                         AccentTheme.entries.forEach { accent ->
                                             val selected = ThemePreference.accent == accent
                                             val accentName = stringResource(accent.labelRes)
-                                            val accentDesc = if (selected) stringResource(R.string.accent_selected_desc, accentName) else accentName
+                                            // Outer box: 48dp touch target. It is a radio button, so a screen
+                                            // reader announces the colour name and whether it is selected.
+                                            // Inner box: the 44dp visible circle.
                                             Box(
                                                 contentAlignment = Alignment.Center,
                                                 modifier = Modifier
-                                                    .size(44.dp)
-                                                    .clip(CircleShape)
-                                                    .background(accent.swatch)
-                                                    .clickable { ThemePreference.setAccent(context, accent) }
+                                                    .size(48.dp)
+                                                    .selectable(
+                                                        selected = selected,
+                                                        role = Role.RadioButton,
+                                                        onClick = { ThemePreference.setAccent(context, accent) }
+                                                    )
                                                     .semantics {
-                                                        contentDescription = accentDesc
+                                                        contentDescription = accentName
                                                     }
                                                     .testTag("accent_chip_${accent.name}")
                                             ) {
-                                                if (selected) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Check,
-                                                        contentDescription = null,
-                                                        tint = androidx.compose.ui.graphics.Color.White
-                                                    )
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .size(44.dp)
+                                                        .clip(CircleShape)
+                                                        .background(accent.swatch)
+                                                ) {
+                                                    if (selected) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Check,
+                                                            contentDescription = null, // the selected state is announced by the radio button
+                                                            tint = androidx.compose.ui.graphics.Color.White
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }

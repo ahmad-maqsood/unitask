@@ -2,9 +2,10 @@
 -- UniTask Supabase setup, captured from the live project.
 -- =====================================================================
 
--- From app version 4.0.0 the tables courses, tasks, slots and notes
--- are legacy (the app no longer reads or writes them; they are kept for
--- older app versions until a cleanup).
+-- The old personal-sync tables (courses, tasks, slots and notes) were
+-- removed from the live project. Personal data now lives on the phone
+-- and in the user's own Google Drive backup; Supabase only holds groups,
+-- announcements and app features.
 --
 -- Everything in PART A is copied from the real project.
 -- Columns are shown as comments because the query output has no keys or
@@ -20,19 +21,6 @@
 --                 expires_at timestamptz NULL | enabled boolean true
 -- app_features:   id bigint NOT NULL | sort_order int 0 | title text | description text
 --                 icon text 'star' | enabled boolean true | how_to text ''
--- courses (LEGACY since 4.0.0): user_id uuid auth.uid() | doc_id text | code text | name text
---                 instructor text '' | color_hex text '' | location text '' | updated_at timestamptz now()
--- tasks (LEGACY since 4.0.0):   user_id uuid auth.uid() | doc_id text | course_code text '' | title text
---                 description text '' | due_date_epoch_millis bigint | due_time_hour int 0
---                 due_time_minute int 0 | priority text | status text | reminder_option text 'NONE'
---                 updated_at timestamptz now() | repeat_rule text 'NONE' | completed_at_millis bigint 0
---                 repeat_anchor_day int 0
--- slots (LEGACY since 4.0.0):   user_id uuid auth.uid() | doc_id text | course_code text | day_of_week int
---                 start_hour int | start_minute int | end_hour int | end_minute int
---                 classroom text '' | instructor text '' | updated_at timestamptz now()
--- notes (LEGACY since 4.0.0):   user_id uuid auth.uid() | doc_id text | title text '' | body text ''
---                 course_code text '' | is_pinned boolean false | created_at_millis bigint
---                 updated_at_millis bigint
 -- groups:         id uuid gen_random_uuid() | username text | name text | owner_id uuid
 --                 join_code text | created_at timestamptz now()
 -- group_members:  group_id uuid | user_id uuid | display_name text 'Student' | role text 'member'
@@ -51,20 +39,16 @@
 --                 reply_to_id bigint NULL | reply_to_name text NULL | reply_to_text text NULL
 
 -- =====================================================================
--- PART A2: row level security is ON for all 12 tables (query 2)
+-- PART A2: row level security is ON for all 8 tables (query 2)
 -- =====================================================================
 alter table announcements  enable row level security;
 alter table app_features   enable row level security;
-alter table courses        enable row level security;
 alter table group_courses  enable row level security;
 alter table group_done     enable row level security;
 alter table group_members  enable row level security;
 alter table group_messages enable row level security;
 alter table group_tasks    enable row level security;
 alter table groups         enable row level security;
-alter table notes          enable row level security;
-alter table slots          enable row level security;
-alter table tasks          enable row level security;
 
 -- =====================================================================
 -- PART A3: policies (query 3)
@@ -78,13 +62,9 @@ create policy "read my announcements" on announcements for select to anon, authe
 create policy "anyone can read features" on app_features for select to anon, authenticated
   using (enabled = true);
 
-create policy own_courses on courses for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy own_tasks on tasks for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy own_slots on slots for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy own_notes on notes for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy own_group_done on group_done for all to authenticated
   using (user_id = auth.uid())
@@ -319,9 +299,6 @@ GRANT EXECUTE ON FUNCTION public.transfer_group_ownership(uuid, uuid) TO authent
 -- =====================================================================
 -- PART A5: triggers in the public schema (query 5)
 -- =====================================================================
-CREATE TRIGGER t_courses_touch BEFORE UPDATE ON public.courses FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
-CREATE TRIGGER t_tasks_touch   BEFORE UPDATE ON public.tasks   FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
-CREATE TRIGGER t_slots_touch   BEFORE UPDATE ON public.slots   FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 CREATE TRIGGER t_gtasks_touch  BEFORE UPDATE ON public.group_tasks FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 CREATE TRIGGER t_gmsg_identity BEFORE INSERT ON public.group_messages FOR EACH ROW EXECUTE FUNCTION enforce_message_identity();
 CREATE TRIGGER t_gtasks_identity BEFORE INSERT OR UPDATE ON public.group_tasks FOR EACH ROW EXECUTE FUNCTION enforce_task_identity();
@@ -332,7 +309,6 @@ CREATE TRIGGER t_gtasks_identity BEFORE INSERT OR UPDATE ON public.group_tasks F
 -- =====================================================================
 CREATE UNIQUE INDEX announcements_pkey ON public.announcements USING btree (id);
 CREATE UNIQUE INDEX app_features_pkey ON public.app_features USING btree (id);
-CREATE UNIQUE INDEX courses_pkey ON public.courses USING btree (user_id, doc_id);
 CREATE UNIQUE INDEX group_courses_pkey ON public.group_courses USING btree (id);
 CREATE INDEX group_courses_group_id_idx ON public.group_courses USING btree (group_id);
 CREATE UNIQUE INDEX group_courses_unique_code ON public.group_courses USING btree (group_id, upper(regexp_replace(code, '[^A-Za-z0-9]'::text, ''::text, 'g'::text)));
@@ -346,38 +322,17 @@ CREATE UNIQUE INDEX group_tasks_pkey ON public.group_tasks USING btree (id);
 CREATE INDEX group_tasks_group_id_idx ON public.group_tasks USING btree (group_id);
 CREATE UNIQUE INDEX groups_username_key ON public.groups USING btree (username);
 CREATE UNIQUE INDEX groups_pkey ON public.groups USING btree (id);
-CREATE UNIQUE INDEX slots_pkey ON public.slots USING btree (user_id, doc_id);
-CREATE UNIQUE INDEX tasks_pkey ON public.tasks USING btree (user_id, doc_id);
 
 -- =====================================================================
 -- PART A7: tables sent live to the app, publication supabase_realtime (query 7)
 -- =====================================================================
--- courses, tasks, slots, group_members, groups, group_tasks, group_courses, group_messages, group_done
+-- group_members, groups, group_tasks, group_courses, group_messages, group_done
 
 -- =====================================================================
 -- PART A8: Foreign keys and check constraints 
 -- =====================================================================
 -- | table_name     | conname                       | definition                                                                                                  |
 -- | -------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
--- | courses        | courses_code_check            | CHECK (((char_length(code) >= 1) AND (char_length(code) <= 30)))                                            |
--- | courses        | courses_name_check            | CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100)))                                           |
--- | courses        | courses_pkey                  | PRIMARY KEY (user_id, doc_id)                                                                               |
--- | courses        | courses_user_id_fkey          | FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE                                           |
--- | tasks          | tasks_due_time_hour_check     | CHECK (((due_time_hour >= 0) AND (due_time_hour <= 23)))                                                    |
--- | tasks          | tasks_due_time_minute_check   | CHECK (((due_time_minute >= 0) AND (due_time_minute <= 59)))                                                |
--- | tasks          | tasks_pkey                    | PRIMARY KEY (user_id, doc_id)                                                                               |
--- | tasks          | tasks_priority_check          | CHECK ((priority = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])))                                 |
--- | tasks          | tasks_status_check            | CHECK ((status = ANY (ARRAY['PENDING'::text, 'COMPLETED'::text])))                                          |
--- | tasks          | tasks_title_check             | CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))                                         |
--- | tasks          | tasks_user_id_fkey            | FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE                                           |
--- | slots          | slots_course_code_check       | CHECK (((char_length(course_code) >= 1) AND (char_length(course_code) <= 30)))                              |
--- | slots          | slots_day_of_week_check       | CHECK (((day_of_week >= 1) AND (day_of_week <= 7)))                                                         |
--- | slots          | slots_end_hour_check          | CHECK (((end_hour >= 0) AND (end_hour <= 23)))                                                              |
--- | slots          | slots_end_minute_check        | CHECK (((end_minute >= 0) AND (end_minute <= 59)))                                                          |
--- | slots          | slots_pkey                    | PRIMARY KEY (user_id, doc_id)                                                                               |
--- | slots          | slots_start_hour_check        | CHECK (((start_hour >= 0) AND (start_hour <= 23)))                                                          |
--- | slots          | slots_start_minute_check      | CHECK (((start_minute >= 0) AND (start_minute <= 59)))                                                      |
--- | slots          | slots_user_id_fkey            | FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE                                           |
 -- | groups         | groups_name_check             | CHECK (((char_length(name) >= 1) AND (char_length(name) <= 60)))                                            |
 -- | groups         | groups_owner_id_fkey          | FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE                                          |
 -- | groups         | groups_pkey                   | PRIMARY KEY (id)                                                                                            |
@@ -448,10 +403,6 @@ BEGIN
 
     -- 1. Personal data
     DELETE FROM public.group_done WHERE user_id = v_user_id;
-    DELETE FROM public.tasks      WHERE user_id = v_user_id;
-    DELETE FROM public.courses    WHERE user_id = v_user_id;
-    DELETE FROM public.slots      WHERE user_id = v_user_id;
-    DELETE FROM public.notes      WHERE user_id = v_user_id;
 
     -- 2. Owned groups: hand over to the oldest admin, else the oldest member, else delete the group
     FOR v_group IN SELECT id FROM public.groups WHERE owner_id = v_user_id LOOP
@@ -496,27 +447,6 @@ $$;
 
 REVOKE ALL ON FUNCTION public.delete_my_account() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.delete_my_account() TO authenticated;
-
--- 2026-10-31: persist task completion timestamp for cross-device rollover of repeating tasks
-alter table tasks add column completed_at_millis bigint not null default 0;
-
--- 2026-11-04: day of the month a monthly/yearly repeating task keeps returning to (0 = not set)
-alter table tasks add column repeat_anchor_day int not null default 0 check (repeat_anchor_day between 0 and 31);
-
--- 2026-11-05 (history): notes table added for cloud sync of notes; delete_my_account() also deletes the user's notes.
--- Since app version 4.0.0 this table is LEGACY: the app no longer reads or writes it (see the note at the top).
-create table if not exists public.notes (
-  user_id           uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  doc_id            text not null,
-  title             text not null default '' check (char_length(title) <= 300),
-  body              text not null default '' check (char_length(body) <= 200000),
-  course_code       text not null default '',
-  is_pinned         boolean not null default false,
-  created_at_millis bigint not null,
-  updated_at_millis bigint not null,
-  primary key (user_id, doc_id)
-);
-create index if not exists notes_user_updated_idx on public.notes (user_id, updated_at_millis);
 
 -- =====================================================================
 -- PART B: queries that print the live setup again (run one at a time)

@@ -268,7 +268,7 @@ Without a `.env` file the app still builds, using the placeholders, but groups w
 - Optional alarm-style ringing for high-priority tasks, class reminders and a daily morning summary.
 - Notifications are grouped by type to keep the notification shade readable.
 - **Notification history.** Review past alerts, see unread counts and jump back to the relevant item; daily summaries remain available in the history.
-- The **UniTask Today** home-screen widget shows today's classes and tasks, an overdue count, and a **Coming up** list of up to four tasks due in the next seven days (with "Tomorrow" or the date), so it is useful even on a quiet day. Tapping a row opens the app.
+- The **UniTask Today** home-screen widget shows today's classes and tasks, an overdue count, and a **Coming up** list of up to four tasks due in the next seven days (with "Tomorrow" or the date), so it is useful even on a quiet day. Tap the circle next to a personal task to mark it done; tapping a row opens the app.
 
 ### Personalisation
 
@@ -424,7 +424,7 @@ The Scorecard rating measures observable repository-development practices. It is
 - The Drive backup is not encrypted by UniTask and is stored in the user's own Google Drive.
 - The backup file made in Settings includes settings but not attachments. Use the Drive backup for attachments.
 - Reminders depend on notification permissions and the phone's battery settings (see [Reliable notifications](#reliable-notifications)).
-- The home-screen widget is read-only. Tapping a row opens the application, but tasks cannot be completed from the widget.
+- On the home-screen widget you can mark a personal task done with the circle next to it. Group tasks cannot be completed from the widget (tapping a row opens the application), and there is no undo on the widget: open the application to bring a task back.
 
 More technical details, such as size limits and what a restore does exactly, are in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 

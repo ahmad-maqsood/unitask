@@ -108,7 +108,7 @@ object FeatureGuide {
             "1. Open the Deadlines tab.\n2. Swipe a task card.\n3. Tap Undo on the bar at the bottom if it was a mistake."
         ),
         AppFeature(
-            "Home Screen Widget", "A Today widget with your classes, upcoming tasks and overdue count.", "widgets", 90,
+            "Home Screen Widget", "A Today widget with your classes, upcoming tasks and overdue count. Tap the circle next to a task to mark it done.", "widgets", 90,
             "1. Long-press an empty spot on your home screen.\n2. Open Widgets and find UniTask.\n3. Drag the Today widget onto the screen."
         ),
         AppFeature(

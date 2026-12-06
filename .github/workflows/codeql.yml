@@ -67,6 +67,13 @@ jobs:
           supabase-url: ${{ secrets.SUPABASE_URL }}
           supabase-anon-key: ${{ secrets.SUPABASE_ANON_KEY }}
 
+      # CodeQL's current Kotlin extractor does not support Kotlin 2.5.x yet.
+      # Compile with the latest supported Kotlin version for extraction only;
+      # this does not modify the dependency version committed to the repository.
+      - name: Use CodeQL-compatible Kotlin compiler
+        if: matrix.language == 'java-kotlin'
+        run: sed -i -E 's/^kotlin = "[^"]+"$/kotlin = "2.4.21"/' gradle/libs.versions.toml
+
       - name: Build the app so CodeQL can read it
         if: matrix.language == 'java-kotlin'
         run: ./gradlew compileDebugKotlin --no-daemon --no-build-cache

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -86,6 +87,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -265,11 +267,16 @@ fun SettingsButton(
                 page = null
             }
 
+            // Each page starts at its own top, and a long page keeps its swipes to itself.
+            val scrollState = remember(page) { ScrollState(0) }
+            val sheetScrollLock = remember(scrollState) { SheetScrollLock(scrollState) }
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateContentSize()
-                    .verticalScroll(rememberScrollState())
+                    .nestedScroll(sheetScrollLock)
+                    .verticalScroll(scrollState)
                     .padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {

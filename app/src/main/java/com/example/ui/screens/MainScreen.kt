@@ -19,6 +19,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Add
@@ -313,6 +316,16 @@ fun MainScreen(
         onPauseOrDispose { }
     }
 
+    // Only the tab the app starts on is corrected: a link or notification may open a hidden tab on purpose.
+    // Done before the tab is first read, so a hidden Deadlines tab never flashes on screen at launch.
+    remember(viewModel) {
+        val savedLayout = BottomBarPrefs(context).layout
+        if (viewModel.currentTab.value == MainTab.DEADLINES && BarItem.DEADLINES !in savedLayout) {
+            BottomBarLayout.homeTab(savedLayout).mainTab()?.let { viewModel.setTab(it) }
+        }
+        true
+    }
+
     // ViewModel states
     val currentTab by viewModel.currentTab.collectAsStateWithLifecycle()
     val allCourses by viewModel.allCourses.collectAsStateWithLifecycle()
@@ -392,8 +405,12 @@ fun MainScreen(
     val activeBarTool = BarItem.entries.firstOrNull { it.key == barToolKey && it.opensInMainScreen && it in barLayout }
     // True while that page needs the whole screen (a note open in the editor, the timer in full screen).
     var barToolImmersive by remember { mutableStateOf(false) }
+    // The last tab that was shown from the bottom bar: it stays underneath a full-screen tab from More.
+    var lastBarTab by rememberSaveable { mutableStateOf(MainTab.DEADLINES) }
     val openTimer: () -> Unit = {
         if (BarItem.TIMER in barLayout) {
+            // A full-screen tab would cover the Timer page in the bar, so it is closed first.
+            if (barLayout.none { it.mainTab() == viewModel.currentTab.value }) viewModel.setTab(lastBarTab)
             barToolKey = BarItem.TIMER.key
         } else {
             showTimer = true
@@ -456,11 +473,8 @@ fun MainScreen(
     )
     // A More item that was brought into the bottom bar leaves the More menu; Bottom bar settings always stay.
     val barToolTags = barLayout.map { it.toolsTileTag }
-    // A main tab that was taken out of the bar lives in More: its tile opens it in the main screen.
-    val movedTabTiles = buildMainTabTiles(barLayout) { tab ->
-        barToolKey = null
-        viewModel.setTab(tab)
-    }
+    // A main tab that was taken out of the bar lives in More: its tile opens it full screen.
+    val movedTabTiles = buildMainTabTiles(barLayout) { tab -> viewModel.setTab(tab) }
     val tools = movedTabTiles + allTools.filterNot { it.testTag in barToolTags } + ToolEntry(
         labelRes = R.string.tools_customize_bar,
         descriptionRes = R.string.tools_customize_bar_description,
@@ -475,10 +489,19 @@ fun MainScreen(
         barToolKey = null
         viewModel.setTab(homeTab)
     }
-    // Only the tab the app starts on is corrected: a link or notification may open a hidden tab on purpose.
-    LaunchedEffect(Unit) {
-        if (currentTab == MainTab.DEADLINES && BarItem.DEADLINES !in barLayout) viewModel.setTab(homeTab)
+    // A main tab that is not in the bar is shown full screen over the main screen, however it was opened
+    // (More, search, a notification). Tabs in the bar are shown inside the main screen.
+    val fullScreenTab = currentTab.takeIf { tab -> barLayout.none { it.mainTab() == tab } }
+    val barTabShown = when {
+        fullScreenTab == null -> currentTab
+        barLayout.any { it.mainTab() == lastBarTab } -> lastBarTab
+        else -> homeTab
     }
+    androidx.compose.runtime.SideEffect { lastBarTab = barTabShown }
+    // Kept so the full-screen page can finish its closing animation.
+    var lastFullScreenTab by remember { mutableStateOf(MainTab.COURSES) }
+    if (fullScreenTab != null) lastFullScreenTab = fullScreenTab
+
     var lastBackPressTime by remember { mutableLongStateOf(0L) }
 
     // Back closes search and archived semesters first, then returns to Deadlines, and only then asks to exit.
@@ -507,85 +530,290 @@ fun MainScreen(
     }
     val lastDetailCourse = remember { mutableStateOf<com.example.data.local.CourseWithTaskCount?>(null) }
     if (detailCourse != null) lastDetailCourse.value = detailCourse
+    // One tab's page, used inside the main screen and by the full-screen tabs opened from More.
+    val tabContent: @Composable (MainTab) -> Unit = { tab ->
+        // Each tab keeps its own scroll position while you look at another one.
+        tabStateHolder.SaveableStateProvider(tab.name) {
+            when (tab) {
+                MainTab.DEADLINES -> {
+                    DeadlinesTab(
+                        tasks = filteredTasks,
+                        courses = allCourses,
+                        searchQuery = searchQuery,
+                        onSearchChange = { viewModel.onSearchQueryChange(it) },
+                        statusFilter = statusFilter,
+                        onStatusFilterSelect = { viewModel.onStatusFilterSelect(it) },
+                        sourceFilter = sourceFilter,
+                        onSourceFilterSelect = { viewModel.onSourceFilterSelect(it) },
+                        courseFilter = courseFilter,
+                        onCourseFilterSelect = { viewModel.onCourseFilterSelect(it) },
+                        sortOption = sortOption,
+                        onSortOptionSelect = { viewModel.onSortOptionSelect(it) },
+                        pendingCount = pendingCount,
+                        completedCount = completedCount,
+                        dueTodayCount = dueTodayCount,
+                        onStatusCycle = { viewModel.cycleTaskStatus(it) },
+                        onSetStatus = { task, status -> viewModel.setTaskStatus(task, status) },
+                        onEditTask = { viewModel.openEditTaskDialog(it) },
+                        onDeleteTask = { viewModel.deleteTask(it) },
+                        onUndoDeleteTask = { viewModel.undoDeleteTask(it) },
+                        onAddTaskClick = { viewModel.openAddTaskDialog() },
+                        highlightedClassInfo = highlightedClassInfo,
+                        onHighlightedClassTaskClick = { viewModel.openEditTaskDialog(it.task) },
+                        groupEntries = groupEntryByItemId,
+                        isLoading = !tasksLoaded,
+                        snackbarHostState = snackbarHostState,
+                        onChecklistToggle = { t, i -> viewModel.toggleChecklistItem(t, i) },
+                        onOpenBackupSettings = { settingsOpenRequest = SettingsOpenRequest(SettingsPage.Backup) },
+                        onGetStartedStepClick = { step ->
+                            when (step) {
+                                GetStartedStep.COURSE -> {
+                                    viewModel.setTab(MainTab.COURSES)
+                                    viewModel.openAddCourseDialog()
+                                }
+                                GetStartedStep.DEADLINE, GetStartedStep.REMINDER -> viewModel.openAddTaskDialog()
+                                GetStartedStep.CLASS -> {
+                                    viewModel.setTab(MainTab.TIMETABLE)
+                                    if (allCourses.any { !it.isDeleted && !it.isMyTasksCourse() }) {
+                                        viewModel.openAddSlotDialog()
+                                    } else {
+                                        viewModel.openAddCourseDialog()
+                                    }
+                                }
+                                GetStartedStep.TIMER -> openTimer()
+                                GetStartedStep.BACKUP ->
+                                    settingsOpenRequest = SettingsOpenRequest(SettingsPage.Backup)
+                                GetStartedStep.NOTIFICATIONS -> {
+                                    val settings = context.getSharedPreferences("unitask_settings", android.content.Context.MODE_PRIVATE)
+                                    val canAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                                        PackageManager.PERMISSION_GRANTED &&
+                                        (activity?.let {
+                                            androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
+                                                it, Manifest.permission.POST_NOTIFICATIONS
+                                            )
+                                        } == true || !settings.getBoolean("notification_permission_prompted", false))
+                                    if (canAsk) {
+                                        settings.edit { putBoolean("notification_permission_prompted", true) }
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        // Android will not show its dialog again, or the permission is already
+                                        // granted but notifications are switched off: open the app's settings.
+                                        try {
+                                            context.startActivity(
+                                                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
+                                        } catch (e: Exception) { Log.w("UniTask", "Could not open the notification settings", e) }
+                                    }
+                                }
+                                GetStartedStep.BATTERY -> BackgroundAccess.requestIgnoreBatteryOptimizations(context)
+                            }
+                        }
+                    )
+                }
+
+                MainTab.TIMETABLE -> {
+                    TimetableTab(
+                        allSlots = allLectureSlots,
+                        allTasks = allTasksWithCourse,
+                        courses = allCourses,
+                        onAddSlotClick = { viewModel.openAddSlotDialog() },
+                        onSelectedDayChange = { viewModel.setTimetableSelectedDay(it) },
+                        onEditSlot = { viewModel.openEditSlotDialog(it) },
+                        onDeleteSlot = { slot ->
+                            viewModel.deleteLectureSlot(slot)
+                            scope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                val result = snackbarHostState.showSnackbar(
+                                    message = uiResources.getString(R.string.msg_class_moved_to_recently_deleted),
+                                    actionLabel = uiResources.getString(R.string.common_undo),
+                                    duration = SnackbarDuration.Short
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.undoDeleteLectureSlot(slot)
+                                }
+                            }
+                        },
+                        onTaskClick = { viewModel.openEditTaskDialog(it.task) },
+                        onRescheduleAllReminders = { viewModel.rescheduleAllReminders() }
+                    )
+                }
+
+                MainTab.COURSES -> {
+                    CoursesTab(
+                        coursesWithCounts = coursesWithCounts,
+                        onCourseClick = { courseId -> viewModel.openCourseDetail(courseId) },
+                        onEditCourse = { viewModel.openEditCourseDialog(it) },
+                        onDeleteCourse = { viewModel.deleteCourse(it) },
+                        onAddCourseClick = { viewModel.openAddCourseDialog() },
+                        archivedSemestersCount = archivedSemesters.size,
+                        onArchiveCoursesClick = { showArchiveCoursesSheet = true },
+                        onArchivedSemestersClick = { showArchivedSemesters = true }
+                    )
+                }
+
+                MainTab.GROUPS -> {
+                    GroupsTab(
+                        onOpenCloudSheet = { viewModel.openCloudBackupSheet() },
+                        groupToOpen = groupToOpen,
+                        onGroupOpened = { viewModel.onGroupOpened() },
+                        pendingInvite = pendingGroupInvite,
+                        onInviteConsumed = { viewModel.onGroupInviteConsumed() }
+                    )
+                }
+
+                MainTab.MYTASKS -> {
+                    MyTasksTab(
+                        tasks = myTasks,
+                        onStatusCycle = { viewModel.cycleTaskStatus(it) },
+                        onUndoTick = { viewModel.restoreTaskSnapshot(it) },
+                        onEditTask = { viewModel.openMyTaskDialog(it) },
+                        onDeleteTask = { viewModel.deleteTask(it) },
+                        onUndoDeleteTask = { viewModel.undoDeleteTask(it) },
+                        onQuickAdd = { title ->
+                            val cal = java.util.Calendar.getInstance()
+                            viewModel.saveMyTask(
+                                title = title,
+                                description = "",
+                                dueDateEpochMillis = com.example.data.local.startOfLocalDay(cal.timeInMillis),
+                                hour = 12,
+                                minute = 0,
+                                priority = com.example.data.local.Priority.MEDIUM,
+                                reminders = setOf(com.example.data.local.ReminderOption.AT_DEADLINE),
+                                repeat = com.example.data.local.RepeatRule.NONE,
+                                existing = null
+                            )
+                        },
+                        onAddTaskClick = { viewModel.openMyTaskDialog(null) },
+                        snackbarHostState = snackbarHostState,
+                        onChecklistToggle = { t, i -> viewModel.toggleChecklistItem(t, i) }
+                    )
+                }
+            }
+        }
+    }
+
+    // The top bar of the tabs page. It is part of that page, so it moves with it when a page from More
+    // that sits in the bar (which has its own top bar) takes its place.
+    val mainTopBar: @Composable () -> Unit = {
+        TopAppBar(
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_stat_unitask),
+                                contentDescription = stringResource(R.string.main_unitask_logo),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+            },
+            actions = {
+                IconButton(
+                    onClick = { showSearch = true },
+                    modifier = Modifier.testTag("top_bar_search_button")
+                ) {
+                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.common_search))
+                }
+                AnnouncementBell(
+                    announcements,
+                    openRequest = openBellRequest,
+                    onOpenRequestHandled = { viewModel.onBellOpened() }
+                ) { target ->
+                    when {
+                        target.startsWith("group:") -> viewModel.openGroup(target.removePrefix("group:"))
+                        // Old notification history entries from the removed group chat.
+                        target.startsWith("chat:") -> viewModel.openGroup(target.removePrefix("chat:"))
+                        target == "tab:DEADLINES" -> viewModel.setTab(MainTab.DEADLINES)
+                        target == "tab:TIMETABLE" -> viewModel.setTab(MainTab.TIMETABLE)
+                        target == "tab:MYTASKS" -> viewModel.setTab(MainTab.MYTASKS)
+                    }
+                }
+                ToolsButton(
+                    timerActive = timerActive,
+                    updateAvailable = updateAvailable,
+                    onClick = { showTools = true }
+                )
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        )
+    }
+
+    // One plain button per tab that adds what the tab lists (Groups has its own buttons).
+    val addButton: @Composable (MainTab) -> Unit = { fabTab ->
+        // A class needs a course and the class dialog cannot create one, so with no
+        // real courses yet the Timetable button starts with the course instead.
+        val hasRealCourses = allCourses.any { !it.isDeleted && !it.isMyTasksCourse() }
+        val fabDescription = when (fabTab) {
+            MainTab.DEADLINES -> stringResource(R.string.fab_add_assignment)
+            MainTab.TIMETABLE ->
+                if (hasRealCourses) stringResource(R.string.fab_add_class_slot)
+                else stringResource(R.string.fab_add_course)
+            MainTab.COURSES -> stringResource(R.string.fab_add_course)
+            else -> stringResource(R.string.fab_add_task)
+        }
+        FloatingActionButton(
+            onClick = {
+                when (fabTab) {
+                    MainTab.DEADLINES -> viewModel.openAddTaskDialog()
+                    MainTab.TIMETABLE ->
+                        if (hasRealCourses) viewModel.openAddSlotDialog() else viewModel.openAddCourseDialog()
+                    MainTab.COURSES -> viewModel.openAddCourseDialog()
+                    else -> viewModel.openMyTaskDialog(null)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+            modifier = Modifier.testTag("main_fab_button")
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = fabDescription
+            )
+        }
+    }
+
+    // Holds the Settings sheet. It has no button here, and stays composed on every page, so Settings
+    // can be opened from the bar or from a full-screen tab too.
+    SettingsButton(
+        currentUser = currentUser,
+        onOpenCloudSheet = { viewModel.openCloudBackupSheet() },
+        onRescheduleAllReminders = { viewModel.rescheduleAllReminders() },
+        openRequest = settingsOpenRequest,
+        onOpenRequestHandled = { settingsOpenRequest = null },
+        showButton = false,
+        onUpdateAvailableChanged = { updateAvailable = it }
+    )
+
     Box(modifier = Modifier.fillMaxSize()) {
     Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            // A page that sits in the bar brings its own top bar.
-            if (activeBarTool == null) TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_stat_unitask),
-                                    contentDescription = stringResource(R.string.main_unitask_logo),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { showSearch = true },
-                        modifier = Modifier.testTag("top_bar_search_button")
-                    ) {
-                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.common_search))
-                    }
-                    AnnouncementBell(
-                        announcements,
-                        openRequest = openBellRequest,
-                        onOpenRequestHandled = { viewModel.onBellOpened() }
-                    ) { target ->
-                        when {
-                            target.startsWith("group:") -> viewModel.openGroup(target.removePrefix("group:"))
-                            // Old notification history entries from the removed group chat.
-                            target.startsWith("chat:") -> viewModel.openGroup(target.removePrefix("chat:"))
-                            target == "tab:DEADLINES" -> viewModel.setTab(MainTab.DEADLINES)
-                            target == "tab:TIMETABLE" -> viewModel.setTab(MainTab.TIMETABLE)
-                            target == "tab:MYTASKS" -> viewModel.setTab(MainTab.MYTASKS)
-                        }
-                    }
-                    ToolsButton(
-                        timerActive = timerActive,
-                        updateAvailable = updateAvailable,
-                        onClick = { showTools = true }
-                    )
-                    SettingsButton(
-                        currentUser = currentUser,
-                        onOpenCloudSheet = { viewModel.openCloudBackupSheet() },
-                        onRescheduleAllReminders = { viewModel.rescheduleAllReminders() },
-                        openRequest = settingsOpenRequest,
-                        onOpenRequestHandled = { settingsOpenRequest = null },
-                        showButton = false,
-                        onUpdateAvailableChanged = { updateAvailable = it }
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        },
+        snackbarHost = { if (fullScreenTab == null) SnackbarHost(snackbarHostState) },
         bottomBar = {
                 // Hidden only while a page in the bar needs the whole screen (note editor, full screen timer).
                 if (!(activeBarTool != null && barToolImmersive)) NavigationBar(
@@ -599,7 +827,7 @@ fun MainScreen(
                             val barLabel = stringResource(barItem.labelRes)
                             MainNavBarItem(
                                 selected = if (barTab != null) {
-                                    activeBarTool == null && currentTab == barTab
+                                    activeBarTool == null && barTabShown == barTab
                                 } else {
                                     activeBarTool == barItem
                                 },
@@ -641,344 +869,212 @@ fun MainScreen(
                 }
         },
         floatingActionButton = {
-            // One plain button per tab that adds what the tab lists (Groups has its own buttons).
-            // It scales and fades in and out, and keeps the last tab's action while it leaves.
+            // The add button scales and fades in and out, and keeps the last tab's action while it leaves.
             var fabTab by remember { mutableStateOf(MainTab.DEADLINES) }
-            if (currentTab != MainTab.GROUPS) fabTab = currentTab
+            if (barTabShown != MainTab.GROUPS) fabTab = barTabShown
             AnimatedVisibility(
-                visible = currentTab != MainTab.GROUPS && activeBarTool == null,
+                visible = barTabShown != MainTab.GROUPS && activeBarTool == null,
                 enter = scaleIn(animationSpec = tween(200, easing = LinearOutSlowInEasing), initialScale = 0.6f) +
                     fadeIn(animationSpec = tween(160)),
                 exit = scaleOut(animationSpec = tween(140, easing = FastOutLinearInEasing), targetScale = 0.6f) +
                     fadeOut(animationSpec = tween(120))
             ) {
-                // A class needs a course and the class dialog cannot create one, so with no
-                // real courses yet the Timetable button starts with the course instead.
-                val hasRealCourses = allCourses.any { !it.isDeleted && !it.isMyTasksCourse() }
-                val fabDescription = when (fabTab) {
-                    MainTab.DEADLINES -> stringResource(R.string.fab_add_assignment)
-                    MainTab.TIMETABLE ->
-                        if (hasRealCourses) stringResource(R.string.fab_add_class_slot)
-                        else stringResource(R.string.fab_add_course)
-                    MainTab.COURSES -> stringResource(R.string.fab_add_course)
-                    else -> stringResource(R.string.fab_add_task)
-                }
-                FloatingActionButton(
-                    onClick = {
-                        when (fabTab) {
-                            MainTab.DEADLINES -> viewModel.openAddTaskDialog()
-                            MainTab.TIMETABLE ->
-                                if (hasRealCourses) viewModel.openAddSlotDialog() else viewModel.openAddCourseDialog()
-                            MainTab.COURSES -> viewModel.openAddCourseDialog()
-                            else -> viewModel.openMyTaskDialog(null)
-                        }
-                    },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
-                    modifier = Modifier.testTag("main_fab_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = fabDescription
-                    )
-                }
+                addButton(fabTab)
             }
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        if (activeBarTool != null) {
-            EmbeddedBarTool(
-                item = activeBarTool,
-                bottomPadding = innerPadding.calculateBottomPadding(),
-                onLeave = leaveBarTool,
-                onImmersiveChange = { barToolImmersive = it }
-            )
-        } else Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            if (showNotificationBanner) {
-                Surface(
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        fun barPosition(tab: MainTab): Int = barLayout.indexOfFirst { it.mainTab() == tab }
+            .let { if (it >= 0) it else tab.ordinal + BottomBarLayout.MAX_ITEMS }
+        // The tabs page (null) and the pages from More that sit in the bar change like one tab to another.
+        AnimatedContent(
+            targetState = activeBarTool,
+            transitionSpec = {
+                mainTabTransition(isRtl) { page ->
+                    if (page == null) barPosition(barTabShown) else barLayout.indexOf(page)
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            label = "main_pages"
+        ) { tool ->
+            if (tool != null) {
+                EmbeddedBarTool(
+                    item = tool,
+                    bottomPadding = innerPadding.calculateBottomPadding(),
+                    onLeave = leaveBarTool,
+                    onImmersiveChange = { barToolImmersive = it }
+                )
+            } else Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = innerPadding.calculateBottomPadding())
+            ) {
+                mainTopBar()
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        .fillMaxSize()
+                        .padding(
+                            start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
+                            end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)
+                        )
+                ) {
+                    if (showNotificationBanner) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                }
+                                .testTag("notification_permission_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.main_enable_deadline_reminders),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.main_tap_here_to_receive_deadline),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { showNotificationBanner = false },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.common_dismiss),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
-                        .testTag("notification_permission_banner")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.main_enable_deadline_reminders),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.main_tap_here_to_receive_deadline),
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                    }
+                    if (needsExactAlarmAccess) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                        try {
+                                            context.startActivity(
+                                                android.content.Intent(
+                                                    android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                                    "package:${context.packageName}".toUri()
+                                                )
+                                            )
+                                        } catch (_: Exception) {
+                                            Toast.makeText(context, resources.getString(R.string.toast_no_app_can_open_this_2), Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                                .testTag("exact_alarm_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.main_allow_exact_reminders),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.main_tap_to_open_the_setting),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
                         }
+                    }
+
+
+
+                    PullToRefreshBox(
+                        modifier = Modifier.fillMaxSize(),
+                        isRefreshing = isRefreshing,
+                        onRefresh = { viewModel.refreshData() },
+                        state = pullRefreshState
+                    ) {
+                        AnimatedContent(
+                            targetState = barTabShown,
+                            transitionSpec = {
+                                // Slide towards where the tab sits in the bar, however the person ordered it.
+                                mainTabTransition(isRtl) { barPosition(it) }
+                            },
+                            label = "main_tabs"
+                        ) { tab ->
+                            tabContent(tab)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // A main tab opened from More: full screen, with its own top bar and a way back.
+    ScreenOverlay(visible = fullScreenTab != null, onPredictiveBack = { viewModel.setTab(barTabShown) }) {
+        val shownTab = lastFullScreenTab
+        val barItem = BarItem.entries.first { it.mainTab() == shownTab }
+        Scaffold(
+            modifier = Modifier.fillMaxSize().testTag("full_screen_tab"),
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(barItem.labelRes)) },
+                    navigationIcon = {
                         IconButton(
-                            onClick = { showNotificationBanner = false },
-                            modifier = Modifier.size(48.dp)
+                            onClick = { viewModel.setTab(barTabShown) },
+                            modifier = Modifier.testTag("full_screen_tab_back")
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.common_dismiss),
-                                modifier = Modifier.size(18.dp)
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back)
                             )
-                        }
-                    }
-                }
-            }
-            if (needsExactAlarmAccess) {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                try {
-                                    context.startActivity(
-                                        android.content.Intent(
-                                            android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                            "package:${context.packageName}".toUri()
-                                        )
-                                    )
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, resources.getString(R.string.toast_no_app_can_open_this_2), Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                        .testTag("exact_alarm_banner")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.main_allow_exact_reminders),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(R.string.main_tap_to_open_the_setting),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-                }
-            }
-
-
-
-            PullToRefreshBox(
-                modifier = Modifier.fillMaxSize(),
-                isRefreshing = isRefreshing,
-                onRefresh = { viewModel.refreshData() },
-                state = pullRefreshState
-            ) {
-                val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                AnimatedContent(
-                    targetState = currentTab,
-                    transitionSpec = {
-                        // Slide towards where the tab sits in the bar, however the person ordered it.
-                        mainTabTransition(isRtl) { tab ->
-                            barLayout.indexOfFirst { it.mainTab() == tab }
-                                .let { if (it >= 0) it else tab.ordinal + BottomBarLayout.MAX_ITEMS }
                         }
                     },
-                    label = "main_tabs"
-                ) { tab ->
-                    // Each tab keeps its own scroll position while you look at another one.
-                    tabStateHolder.SaveableStateProvider(tab.name) {
-                        when (tab) {
-                    MainTab.DEADLINES -> {
-                        DeadlinesTab(
-                            tasks = filteredTasks,
-                            courses = allCourses,
-                            searchQuery = searchQuery,
-                            onSearchChange = { viewModel.onSearchQueryChange(it) },
-                            statusFilter = statusFilter,
-                            onStatusFilterSelect = { viewModel.onStatusFilterSelect(it) },
-                            sourceFilter = sourceFilter,
-                            onSourceFilterSelect = { viewModel.onSourceFilterSelect(it) },
-                            courseFilter = courseFilter,
-                            onCourseFilterSelect = { viewModel.onCourseFilterSelect(it) },
-                            sortOption = sortOption,
-                            onSortOptionSelect = { viewModel.onSortOptionSelect(it) },
-                            pendingCount = pendingCount,
-                            completedCount = completedCount,
-                            dueTodayCount = dueTodayCount,
-                            onStatusCycle = { viewModel.cycleTaskStatus(it) },
-                            onSetStatus = { task, status -> viewModel.setTaskStatus(task, status) },
-                            onEditTask = { viewModel.openEditTaskDialog(it) },
-                            onDeleteTask = { viewModel.deleteTask(it) },
-                            onUndoDeleteTask = { viewModel.undoDeleteTask(it) },
-                            onAddTaskClick = { viewModel.openAddTaskDialog() },
-                            highlightedClassInfo = highlightedClassInfo,
-                            onHighlightedClassTaskClick = { viewModel.openEditTaskDialog(it.task) },
-                            groupEntries = groupEntryByItemId,
-                            isLoading = !tasksLoaded,
-                            snackbarHostState = snackbarHostState,
-                            onChecklistToggle = { t, i -> viewModel.toggleChecklistItem(t, i) },
-                            onOpenBackupSettings = { settingsOpenRequest = SettingsOpenRequest(SettingsPage.Backup) },
-                            onGetStartedStepClick = { step ->
-                                when (step) {
-                                    GetStartedStep.COURSE -> {
-                                        viewModel.setTab(MainTab.COURSES)
-                                        viewModel.openAddCourseDialog()
-                                    }
-                                    GetStartedStep.DEADLINE, GetStartedStep.REMINDER -> viewModel.openAddTaskDialog()
-                                    GetStartedStep.CLASS -> {
-                                        viewModel.setTab(MainTab.TIMETABLE)
-                                        if (allCourses.any { !it.isDeleted && !it.isMyTasksCourse() }) {
-                                            viewModel.openAddSlotDialog()
-                                        } else {
-                                            viewModel.openAddCourseDialog()
-                                        }
-                                    }
-                                    GetStartedStep.TIMER -> openTimer()
-                                    GetStartedStep.BACKUP ->
-                                        settingsOpenRequest = SettingsOpenRequest(SettingsPage.Backup)
-                                    GetStartedStep.NOTIFICATIONS -> {
-                                        val settings = context.getSharedPreferences("unitask_settings", android.content.Context.MODE_PRIVATE)
-                                        val canAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                                            PackageManager.PERMISSION_GRANTED &&
-                                            (activity?.let {
-                                                androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
-                                                    it, Manifest.permission.POST_NOTIFICATIONS
-                                                )
-                                            } == true || !settings.getBoolean("notification_permission_prompted", false))
-                                        if (canAsk) {
-                                            settings.edit { putBoolean("notification_permission_prompted", true) }
-                                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                        } else {
-                                            // Android will not show its dialog again, or the permission is already
-                                            // granted but notifications are switched off: open the app's settings.
-                                            try {
-                                                context.startActivity(
-                                                    android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                )
-                                            } catch (e: Exception) { Log.w("UniTask", "Could not open the notification settings", e) }
-                                        }
-                                    }
-                                    GetStartedStep.BATTERY -> BackgroundAccess.requestIgnoreBatteryOptimizations(context)
-                                }
-                            }
-                        )
-                    }
-
-                    MainTab.TIMETABLE -> {
-                        TimetableTab(
-                            allSlots = allLectureSlots,
-                            allTasks = allTasksWithCourse,
-                            courses = allCourses,
-                            onAddSlotClick = { viewModel.openAddSlotDialog() },
-                            onSelectedDayChange = { viewModel.setTimetableSelectedDay(it) },
-                            onEditSlot = { viewModel.openEditSlotDialog(it) },
-                            onDeleteSlot = { slot ->
-                                viewModel.deleteLectureSlot(slot)
-                                scope.launch {
-                                    snackbarHostState.currentSnackbarData?.dismiss()
-                                    val result = snackbarHostState.showSnackbar(
-                                        message = uiResources.getString(R.string.msg_class_moved_to_recently_deleted),
-                                        actionLabel = uiResources.getString(R.string.common_undo),
-                                        duration = SnackbarDuration.Short
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        viewModel.undoDeleteLectureSlot(slot)
-                                    }
-                                }
-                            },
-                            onTaskClick = { viewModel.openEditTaskDialog(it.task) },
-                            onRescheduleAllReminders = { viewModel.rescheduleAllReminders() }
-                        )
-                    }
-
-                    MainTab.COURSES -> {
-                        CoursesTab(
-                            coursesWithCounts = coursesWithCounts,
-                            onCourseClick = { courseId -> viewModel.openCourseDetail(courseId) },
-                            onEditCourse = { viewModel.openEditCourseDialog(it) },
-                            onDeleteCourse = { viewModel.deleteCourse(it) },
-                            onAddCourseClick = { viewModel.openAddCourseDialog() },
-                            archivedSemestersCount = archivedSemesters.size,
-                            onArchiveCoursesClick = { showArchiveCoursesSheet = true },
-                            onArchivedSemestersClick = { showArchivedSemesters = true }
-                        )
-                    }
-
-                    MainTab.GROUPS -> {
-                        GroupsTab(
-                            onOpenCloudSheet = { viewModel.openCloudBackupSheet() },
-                            groupToOpen = groupToOpen,
-                            onGroupOpened = { viewModel.onGroupOpened() },
-                            pendingInvite = pendingGroupInvite,
-                            onInviteConsumed = { viewModel.onGroupInviteConsumed() }
-                        )
-                    }
-
-                    MainTab.MYTASKS -> {
-                        MyTasksTab(
-                            tasks = myTasks,
-                            onStatusCycle = { viewModel.cycleTaskStatus(it) },
-                            onUndoTick = { viewModel.restoreTaskSnapshot(it) },
-                            onEditTask = { viewModel.openMyTaskDialog(it) },
-                            onDeleteTask = { viewModel.deleteTask(it) },
-                            onUndoDeleteTask = { viewModel.undoDeleteTask(it) },
-                            onQuickAdd = { title ->
-                                val cal = java.util.Calendar.getInstance()
-                                viewModel.saveMyTask(
-                                    title = title,
-                                    description = "",
-                                    dueDateEpochMillis = com.example.data.local.startOfLocalDay(cal.timeInMillis),
-                                    hour = 12,
-                                    minute = 0,
-                                    priority = com.example.data.local.Priority.MEDIUM,
-                                    reminders = setOf(com.example.data.local.ReminderOption.AT_DEADLINE),
-                                    repeat = com.example.data.local.RepeatRule.NONE,
-                                    existing = null
-                                )
-                            },
-                            onAddTaskClick = { viewModel.openMyTaskDialog(null) },
-                            snackbarHostState = snackbarHostState,
-                            onChecklistToggle = { t, i -> viewModel.toggleChecklistItem(t, i) }
-                        )
-                    }
-                }
-                }
-                }
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                )
+            },
+            snackbarHost = { if (fullScreenTab != null) SnackbarHost(snackbarHostState) },
+            floatingActionButton = { if (shownTab != MainTab.GROUPS) addButton(shownTab) }
+        ) { padding ->
+            PullToRefreshBox(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                isRefreshing = isRefreshing,
+                onRefresh = { viewModel.refreshData() },
+                state = rememberPullToRefreshState()
+            ) {
+                tabContent(shownTab)
             }
         }
     }

@@ -56,7 +56,7 @@ data class ToolEntry(
 
 /**
  * Top bar button opening the More sheet. Shows a badge dot when a timer or countdown is active,
- * or when a newer app version is available (the update is found from the Settings tile).
+ * or a red one when a newer app version is available (the update is found from the Settings tile).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +66,11 @@ fun ToolsButton(
     modifier: Modifier = Modifier,
     updateAvailable: Boolean = false
 ) {
-    val description = stringResource(if (timerActive) R.string.tools_more_timer_active else R.string.tools_more)
+    val description = when {
+        timerActive -> stringResource(R.string.tools_more_timer_active)
+        updateAvailable -> stringResource(R.string.bottom_bar_update_available, stringResource(R.string.tools_more))
+        else -> stringResource(R.string.tools_more)
+    }
     val showDot = timerActive || updateAvailable
     // A plain icon button, like Search, Notifications and Settings in the same bar.
     IconButton(
@@ -78,8 +82,13 @@ fun ToolsButton(
         if (showDot) {
             BadgedBox(
                 badge = {
+                    // Red for a waiting update, which stays until the app is updated.
                     Badge(
-                        containerColor = MaterialTheme.colorScheme.tertiary
+                        containerColor = if (updateAvailable) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.tertiary
+                        }
                     )
                 }
             ) {

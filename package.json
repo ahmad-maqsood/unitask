@@ -18,7 +18,7 @@
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.3.0",
-    "motion": "^14.14.0"
+    "motion": "^15.0.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

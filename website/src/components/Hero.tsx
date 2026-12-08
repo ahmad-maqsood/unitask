@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Download, Github, Star } from 'lucide-react';
+import { ArrowUpRight, Download, Star } from 'lucide-react';
 import { REPO_URL } from '../data/content';
+import { GithubIcon } from './GithubIcon';
 import { type ReleaseInfo, formatBytes, resolveAssetUrl } from '../lib/release';
 import { type RepoMetadata, androidVersionLabel } from '../lib/repoMetadata';
 
@@ -125,7 +126,7 @@ export function Hero({ release, metadata }: HeroProps) {
             rel="noopener noreferrer"
             className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-slate-900/12 bg-white/90 px-6 text-sm font-semibold text-slate-800 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-slate-900/25 hover:text-slate-950 dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-white/25 dark:hover:text-white"
           >
-            <Github className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <GithubIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>View on GitHub</span>
             <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
           </a>

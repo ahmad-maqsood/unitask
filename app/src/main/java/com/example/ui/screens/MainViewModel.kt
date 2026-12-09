@@ -298,7 +298,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshAuth() {
-        // Nothing to do: the session collector in init reacts to sign-in and sign-out by itself.
+        // The session collector in init reacts to sign-in and sign-out by itself. This is a second
+        // check for a sign-out it took for a short glitch: no saved user and no session means
+        // nobody is signed in any more.
+        if (AuthStorage.getLastUid(getApplication<Application>()) == null && currentSupabaseUid() == null) {
+            _currentUser.value = null
+        }
     }
         /** Sets every personal and group reminder again, for example after exact alarms were allowed. */
     fun rescheduleAllReminders() {

@@ -495,8 +495,11 @@ private fun signOut(
 
     scope.launch {
         try {
-            try { SupabaseProvider.client.auth.signOut(SignOutScope.LOCAL) } catch (e: Exception) { Log.e("Auth", "Supabase sign-out failed", e) }
+            // Forget the saved user BEFORE signing out of Supabase. The screens that watch the session
+            // count a "signed out" status as a real sign-out only when no saved user is left. Clearing
+            // it afterwards made them take it for a short glitch and keep showing the person as signed in.
             com.example.util.AuthStorage.setLastUid(context, null)
+            try { SupabaseProvider.client.auth.signOut(SignOutScope.LOCAL) } catch (e: Exception) { Log.e("Auth", "Supabase sign-out failed", e) }
             com.example.data.groups.GroupRepository.clearCache(context)
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
         } catch (e: Exception) {

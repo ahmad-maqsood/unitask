@@ -154,7 +154,8 @@ class ClassReminderScheduler(context: Context) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
             }
         } catch (_: SecurityException) {
-            am.set(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
+            // Plain set() is held back while the phone is idle, so use the idle-safe version.
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
         }
     }
 

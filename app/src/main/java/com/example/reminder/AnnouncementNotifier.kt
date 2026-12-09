@@ -102,15 +102,23 @@ object AnnouncementNotifier {
     fun cancel(context: Context, items: List<Announcement>) {
         val manager = context.applicationContext
             .getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        for (item in items) {
+        val removedIds = items.map { notificationId(it.id) }.toSet()
+        for (id in removedIds) {
             try {
-                manager.cancel(notificationId(item.id))
+                manager.cancel(id)
             } catch (_: Exception) {
             }
         }
+        // Remove the group summary only when no announcement is left, so the rest stay grouped.
         try {
-            manager.cancel(SUMMARY_ID)
+            val anyLeft = manager.activeNotifications.any {
+                it.id != SUMMARY_ID &&
+                    it.id !in removedIds &&
+                    it.notification.group == GROUP_KEY_ANNOUNCEMENTS
+            }
+            if (!anyLeft) manager.cancel(SUMMARY_ID)
         } catch (_: Exception) {
+            // If we cannot check, leave the summary alone.
         }
     }
 

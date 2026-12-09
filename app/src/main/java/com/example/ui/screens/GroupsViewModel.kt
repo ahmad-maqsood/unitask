@@ -18,6 +18,9 @@ import com.example.util.AppUser
 import com.example.util.AuthStorage
 import com.example.util.SupabaseProvider
 import com.example.util.currentAppUser
+import com.example.util.NotSignedInReason
+import com.example.util.SessionUserUpdate
+import com.example.util.userWhenNotSignedIn
 import com.example.util.toAppUser
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -161,27 +164,28 @@ class GroupsViewModel(application: Application) : AndroidViewModel(application) 
                             _currentUser.value = user.toAppUser()
                         }
                     }
-                    is SessionStatus.NotAuthenticated -> {
-                        val savedUid = AuthStorage.getLastUid(application)
-                        if (savedUid == null) {
-                            // Real explicit sign-out
-                            _currentUser.value = null
-                            repository.clearCachedMemberships()
-                        } else if (_currentUser.value == null) {
-                            // Transient status on lock/unlock or network transition: preserve last known user
-                            _currentUser.value = currentAppUser() ?: AppUser(uid = savedUid, email = null, displayName = null)
-                        }
-                    }
-                    is SessionStatus.RefreshFailure -> {
-                        val savedUid = AuthStorage.getLastUid(application)
-                        if (savedUid != null && _currentUser.value == null) {
-                            _currentUser.value = currentAppUser() ?: AppUser(uid = savedUid, email = null, displayName = null)
-                        }
-                    }
+                    is SessionStatus.NotAuthenticated,
+                    is SessionStatus.RefreshFailure,
                     is SessionStatus.Initializing -> {
-                        val savedUid = AuthStorage.getLastUid(application)
-                        if (savedUid != null && _currentUser.value == null) {
-                            _currentUser.value = currentAppUser() ?: AppUser(uid = savedUid, email = null, displayName = null)
+                        val reason = when (status) {
+                            is SessionStatus.NotAuthenticated -> NotSignedInReason.SIGNED_OUT
+                            is SessionStatus.Initializing -> NotSignedInReason.LOADING
+                            else -> NotSignedInReason.OFFLINE
+                        }
+                        // One shared rule decides between a real sign-out and a short glitch.
+                        val update = userWhenNotSignedIn(
+                            reason = reason,
+                            savedUid = AuthStorage.getLastUid(application),
+                            shownUser = _currentUser.value,
+                            liveUser = currentAppUser()
+                        )
+                        when (update) {
+                            is SessionUserUpdate.SignedIn -> _currentUser.value = update.user
+                            SessionUserUpdate.SignedOut -> {
+                                _currentUser.value = null
+                                repository.clearCachedMemberships()
+                            }
+                            SessionUserUpdate.Keep -> Unit
                         }
                     }
                 }

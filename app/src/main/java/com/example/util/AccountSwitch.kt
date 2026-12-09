@@ -32,15 +32,32 @@ suspend fun resetGroupStateOnAccountSwitch(context: Context) {
 }
 
 /**
- * Clears group caches, reminders, background sync, and auth storage when an online
- * account is deleted. Personal data and local note images remain safe on the phone.
+ * Removes everything that belongs to the signed-in account's groups: group reminders, the group
+ * notifications that are showing, the group caches and the done ticks waiting to be sent. Shared by
+ * sign-out and account deletion so they cannot drift apart. Personal data stays on the phone.
  */
-suspend fun clearGroupDataForDeletedAccount(context: Context) {
+private suspend fun clearGroupData(context: Context) {
     runCatching { GroupReminderScheduler(context).cancelGroupsNotIn(emptySet()) }
     runCatching { GroupTaskProcessor(context).clearAll() }
     runCatching { GroupRepository.clearCache(context) }
     runCatching { GroupCacheRepository(context).clearCache() }
     runCatching { Repositories.group(context).clearPendingDone() }
+}
+
+/**
+ * Clears the group data of the account that just signed out. The background sync stays scheduled,
+ * so signing in again picks up where it left off. Personal data stays on the phone.
+ */
+suspend fun clearGroupDataForSignOut(context: Context) {
+    clearGroupData(context)
+}
+
+/**
+ * Clears group caches, reminders, background sync, and auth storage when an online
+ * account is deleted. Personal data and local note images remain safe on the phone.
+ */
+suspend fun clearGroupDataForDeletedAccount(context: Context) {
+    clearGroupData(context)
     runCatching { AuthStorage.clear(context) }
     runCatching { WorkManager.getInstance(context).cancelUniqueWork("unitask_periodic_sync") }
 }

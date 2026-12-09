@@ -79,7 +79,7 @@ object ReminderSnooze {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
             }
         } catch (_: SecurityException) {
-            am.set(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
         }
     }
 

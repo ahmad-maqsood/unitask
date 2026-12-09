@@ -23,7 +23,6 @@ import com.example.util.TimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 /**
  * Fires when a class starts and shows "Class in progress". The notification counts down to the end
@@ -38,6 +37,30 @@ class ClassStartReceiver : BroadcastReceiver() {
         const val EXTRA_START_MILLIS = "extra_class_start_millis"
         const val GROUP_KEY_CLASSES = "com.example.CLASS_ALERTS"
         private const val SUMMARY_ID = 9904
+
+        /** The summary may outlive its last class notification by this much, so it never goes first. */
+        private const val SUMMARY_GRACE_MS = 1_000L
+
+        /**
+         * Android does not remove a group summary when its last class notification times out or is
+         * cancelled, so an empty "Class alerts" bar would stay behind until swiped away by hand.
+         * Call this right after cancelling a class notification: it removes the summary when no
+         * class notification is left. [removedIds] are the ones just cancelled (ignored even if they
+         * still show as active).
+         */
+        fun removeSummaryIfEmpty(context: Context, vararg removedIds: Int) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            try {
+                val anyClassLeft = nm.activeNotifications.any {
+                    it.id != SUMMARY_ID &&
+                        it.id !in removedIds &&
+                        it.notification.group == GROUP_KEY_CLASSES
+                }
+                if (!anyClassLeft) nm.cancel(SUMMARY_ID)
+            } catch (_: Exception) {
+                // If we cannot check, leave the summary alone.
+            }
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -71,6 +94,8 @@ class ClassStartReceiver : BroadcastReceiver() {
     private suspend fun handle(context: Context, slotId: Long, startMillis: Long, isEarlyAlert: Boolean) {
         val database = AppDatabase.getDatabase(context)
         val scheduler = ClassReminderScheduler(context)
+        // This alarm has rung, so a re-set of the alarms must not bring it back.
+        scheduler.markFired(slotId, startMillis, isEarlyAlert)
 
         val slot = database.lectureSlotDao().getSlotById(slotId)
         if (slot == null || slot.isDeleted || slot.deletedAt > 0L) {
@@ -101,7 +126,7 @@ class ClassStartReceiver : BroadcastReceiver() {
         // Set next week's alarm first, so a problem below can never end the series.
         scheduler.scheduleStartAlarm(slot, maxOf(now, startMillis) + 1_000L)
 
-        val endMillis = classEndMillis(slot, startMillis)
+        val endMillis = ClassReminderScheduler.classEndMillis(slot, startMillis)
         if (now >= endMillis) return // the phone was off or asleep and the class is already over
         val occurrenceMillis = if (startMillis > 0L) startMillis else now
         if (!com.example.util.isSlotActive(context, slot, occurrenceMillis)) return
@@ -109,22 +134,7 @@ class ClassStartReceiver : BroadcastReceiver() {
         postNotification(context, slot, course, endMillis, now)
     }
 
-    private fun classEndMillis(slot: LectureSlot, startMillis: Long): Long {
-        val base = if (startMillis > 0L) startMillis else System.currentTimeMillis()
-        return Calendar.getInstance().apply {
-            timeInMillis = base
-            set(Calendar.HOUR_OF_DAY, slot.endHour)
-            set(Calendar.MINUTE, slot.endMinute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            val startTotal = slot.startHour * 60 + slot.startMinute
-            val endTotal = slot.endHour * 60 + slot.endMinute
-            if (endTotal <= startTotal) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
-        }.timeInMillis
-    }
-
+    /** "Class in progress" notification, shown when the class starts. */
     private fun postNotification(
         context: Context,
         slot: LectureSlot,
@@ -132,14 +142,69 @@ class ClassStartReceiver : BroadcastReceiver() {
         endMillis: Long,
         now: Long
     ) {
+        // Counts down to the end of the class and removes itself when the class is over.
+        val manager = postClassNotification(
+            context = context,
+            slot = slot,
+            course = course,
+            notificationId = ClassReminderScheduler.notificationIdFor(slot.id),
+            title = context.getString(R.string.class_start_in_progress_title, course.code),
+            expiresAt = endMillis,
+            now = now
+        ) ?: return
+
+        // The class has started, so the "starts soon" notification is no longer needed.
+        manager.cancel(ClassReminderScheduler.soonNotificationIdFor(slot.id))
+    }
+
+    /** "Class in 10 min" alert, shown shortly before the class starts. */
+    private fun postSoonNotification(
+        context: Context,
+        slot: LectureSlot,
+        course: Course,
+        startMillis: Long,
+        now: Long
+    ) {
+        // Normally 10; smaller if the phone delivered the alarm a little late.
+        val minutesLeft = ((startMillis - now + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+
+        // Counts down to the start of the class and removes itself when the class begins.
+        // Class start alerts are not saved in the notification bell on purpose.
+        postClassNotification(
+            context = context,
+            slot = slot,
+            course = course,
+            notificationId = ClassReminderScheduler.soonNotificationIdFor(slot.id),
+            title = context.getString(R.string.class_start_in_minutes_title, minutesLeft, course.code),
+            expiresAt = startMillis,
+            now = now
+        )
+    }
+
+    /**
+     * Builds and posts one class notification and refreshes the group summary. The notification
+     * counts down to [expiresAt] and removes itself then. Returns the NotificationManager, or null
+     * when nothing was posted (no permission, or no manager).
+     */
+    private fun postClassNotification(
+        context: Context,
+        slot: LectureSlot,
+        course: Course,
+        notificationId: Int,
+        title: String,
+        expiresAt: Long,
+        now: Long
+    ): NotificationManager? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            Log.w(TAG, "Class reminder skipped: notification permission is off")
+            return null
+        }
 
         ensureChannel(context)
 
-        val notificationId = ClassReminderScheduler.notificationIdFor(slot.id)
         val openApp = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -164,112 +229,55 @@ class ClassStartReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(context, NotificationSound.channelId(context, CHANNEL_ID))
             .setSmallIcon(R.drawable.ic_stat_unitask)
             .setColor(AccentColors.notificationColor(context))
-            .setContentTitle(context.getString(R.string.class_start_in_progress_title, course.code))
-            .setContentText("$timeRange • ${course.name}")
+            .setContentTitle(title)
+            .setContentText("$timeRange \u2022 ${course.name}")
             .setStyle(NotificationCompat.BigTextStyle().bigText("${course.name}\n$details"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setGroup(GROUP_KEY_CLASSES)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
-            // Shows a countdown to the end of the class and removes itself when the class is over.
-            .setWhen(endMillis)
+            .setWhen(expiresAt)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
-            .setTimeoutAfter(endMillis - now)
+            .setTimeoutAfter(expiresAt - now)
             .apply {
                 val customSound = NotificationSound.uri(context)
                 if (customSound != null) setSound(customSound) else setDefaults(NotificationCompat.DEFAULT_SOUND)
             }
             .build()
 
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        manager?.notify(notificationId, notification)
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return null
+        manager.notify(notificationId, notification)
 
-        val summary = NotificationCompat.Builder(context, NotificationSound.channelId(context, CHANNEL_ID))
-            .setSmallIcon(R.drawable.ic_stat_unitask)
-            .setColor(AccentColors.notificationColor(context))
-            .setStyle(NotificationCompat.InboxStyle().setSummaryText(context.getString(R.string.notification_summary_class_alerts)))
-            .setGroup(GROUP_KEY_CLASSES)
-            .setGroupSummary(true)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .build()
-        manager?.notify(SUMMARY_ID, summary)
-
-        // The class has started, so the "starts soon" notification is no longer needed.
-        manager?.cancel(ClassReminderScheduler.soonNotificationIdFor(slot.id))
+        postSummary(context, manager, expiresAt)
+        return manager
     }
 
-    /** "Class in 10 min" alert, shown shortly before the class starts. */
-    private fun postSoonNotification(
-        context: Context,
-        slot: LectureSlot,
-        course: Course,
-        startMillis: Long,
-        now: Long
-    ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) return
-
-        ensureChannel(context)
-
-        val notificationId = ClassReminderScheduler.soonNotificationIdFor(slot.id)
-        val openApp = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val contentIntent = PendingIntent.getActivity(
-            context,
-            notificationId,
-            openApp,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val room = slot.classroom.ifBlank { course.location }
-        val teacher = slot.instructor.ifBlank { course.instructor }
-        val timeRange = TimeFormatter.formatTimeRange(
-            slot.startHour, slot.startMinute, slot.endHour, slot.endMinute
-        )
-        val details = buildList {
-            add(timeRange)
-            if (room.isNotBlank()) add(context.getString(R.string.class_start_room, room))
-            if (teacher.isNotBlank()) add(teacher)
-        }.joinToString(" • ")
-
-        // Normally 10; smaller if the phone delivered the alarm a little late.
-        val minutesLeft = ((startMillis - now + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
-
-        val notification = NotificationCompat.Builder(context, NotificationSound.channelId(context, CHANNEL_ID))
-            .setSmallIcon(R.drawable.ic_stat_unitask)
-            .setColor(AccentColors.notificationColor(context))
-            .setContentTitle(context.getString(R.string.class_start_in_minutes_title, minutesLeft, course.code))
-            .setContentText("$timeRange • ${course.name}")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("${course.name}\n$details"))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_EVENT)
-            .setGroup(GROUP_KEY_CLASSES)
-            .setAutoCancel(true)
-            .setContentIntent(contentIntent)
-            // Counts down to the start of the class and removes itself when the class begins.
-            .setWhen(startMillis)
-            .setShowWhen(true)
-            .setUsesChronometer(true)
-            .setChronometerCountDown(true)
-            .setTimeoutAfter(startMillis - now)
-            .apply {
-                val customSound = NotificationSound.uri(context)
-                if (customSound != null) setSound(customSound) else setDefaults(NotificationCompat.DEFAULT_SOUND)
+    /**
+     * Posts the "Class alerts" group summary. A timed-out notification does not clean up its group
+     * summary, so the summary gets a timeout of its own: it expires just after the last class
+     * notification in the group does. [childExpiresAt] is when the notification just posted expires.
+     */
+    private fun postSummary(context: Context, manager: NotificationManager?, childExpiresAt: Long) {
+        var lastExpiry = childExpiresAt
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                // Another class notification may still be showing and outlast this one.
+                manager?.activeNotifications?.forEach {
+                    if (it.id != SUMMARY_ID && it.notification.group == GROUP_KEY_CLASSES) {
+                        val timeout = it.notification.timeoutAfter
+                        if (timeout > 0L) lastExpiry = maxOf(lastExpiry, it.postTime + timeout)
+                    }
+                }
+            } catch (_: Exception) {
+                // If we cannot check, expire with the notification just posted.
             }
-            .build()
+        }
+        val summaryTimeout = (lastExpiry - System.currentTimeMillis() + SUMMARY_GRACE_MS)
+            .coerceAtLeast(SUMMARY_GRACE_MS)
 
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        manager?.notify(notificationId, notification)
-
-        // Class start alerts are not saved in the notification bell on purpose.
-        
         val summary = NotificationCompat.Builder(context, NotificationSound.channelId(context, CHANNEL_ID))
             .setSmallIcon(R.drawable.ic_stat_unitask)
             .setColor(AccentColors.notificationColor(context))
@@ -278,6 +286,7 @@ class ClassStartReceiver : BroadcastReceiver() {
             .setGroupSummary(true)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
+            .setTimeoutAfter(summaryTimeout)
             .build()
         manager?.notify(SUMMARY_ID, summary)
     }

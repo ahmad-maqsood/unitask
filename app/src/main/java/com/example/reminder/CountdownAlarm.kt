@@ -42,7 +42,7 @@ class CountdownAlarm(private val context: Context) : CountdownAlarmHook {
                 }
             } catch (_: SecurityException) {
                 // Fallback to standard inexact alarm
-                am.set(AlarmManager.RTC_WAKEUP, endAtMillis, pi)
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endAtMillis, pi)
             }
         }
     }

@@ -42,6 +42,9 @@ import com.example.reminder.ClassReminderScheduler
 import com.example.util.AppUser
 import com.example.util.toAppUser
 import com.example.util.currentAppUser
+import com.example.util.NotSignedInReason
+import com.example.util.SessionUserUpdate
+import com.example.util.userWhenNotSignedIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -229,29 +232,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         }
                     }
-                    is SessionStatus.RefreshFailure -> {
-                        val savedUid = AuthStorage.getLastUid(application)
-                        if (savedUid != null && _currentUser.value == null) {
-                            _currentUser.value = currentAppUser() ?: AppUser(uid = savedUid, email = null, displayName = null)
+                    is SessionStatus.RefreshFailure,
+                    is SessionStatus.NotAuthenticated,
+                    is SessionStatus.Initializing -> {
+                        val reason = when (status) {
+                            is SessionStatus.NotAuthenticated -> NotSignedInReason.SIGNED_OUT
+                            is SessionStatus.Initializing -> NotSignedInReason.LOADING
+                            else -> NotSignedInReason.OFFLINE
                         }
-                    }
-                    is SessionStatus.NotAuthenticated -> {
-                        val savedUid = AuthStorage.getLastUid(application)
-                        if (savedUid == null) {
-                            // Real explicit sign-out
-                            _currentUser.value = null
-                            if (lastUserId != null) {
+                        // One shared rule decides between a real sign-out and a short glitch.
+                        val update = userWhenNotSignedIn(
+                            reason = reason,
+                            savedUid = AuthStorage.getLastUid(application),
+                            shownUser = _currentUser.value,
+                            liveUser = currentAppUser()
+                        )
+                        when (update) {
+                            is SessionUserUpdate.SignedIn -> _currentUser.value = update.user
+                            SessionUserUpdate.SignedOut -> {
+                                _currentUser.value = null
                                 lastUserId = null
                             }
-                        } else if (_currentUser.value == null) {
-                            // Transient status on lock/unlock or network transition: preserve last known user
-                            _currentUser.value = currentAppUser() ?: AppUser(uid = savedUid, email = null, displayName = null)
-                        }
-                    }
-                    is SessionStatus.Initializing -> {
-                        val savedUid = AuthStorage.getLastUid(application)
-                        if (savedUid != null && _currentUser.value == null) {
-                            _currentUser.value = currentAppUser() ?: AppUser(uid = savedUid, email = null, displayName = null)
+                            SessionUserUpdate.Keep -> Unit
                         }
                     }
                     else -> Unit
@@ -298,7 +300,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshAuth() {
-        // Nothing to do: the session collector in init reacts to sign-in and sign-out by itself.
+        // The session collector in init reacts to sign-in and sign-out by itself. This is a second
+        // check for a sign-out it took for a short glitch: no saved user and no session means
+        // nobody is signed in any more.
+        if (AuthStorage.getLastUid(getApplication<Application>()) == null && currentSupabaseUid() == null) {
+            _currentUser.value = null
+        }
     }
         /** Sets every personal and group reminder again, for example after exact alarms were allowed. */
     fun rescheduleAllReminders() {

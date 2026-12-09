@@ -340,7 +340,7 @@ class GroupReminderScheduler(private val context: Context) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
             }
         } catch (_: SecurityException) {
-            am.set(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
         }
     }
 

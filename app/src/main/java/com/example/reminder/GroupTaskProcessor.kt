@@ -165,6 +165,15 @@ class GroupTaskProcessor(context: Context) {
         stateStore.edit { clear() }
         summaryStore.edit { clear() }
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        // Remove the update notifications that are still showing too, not only their group header,
+        // so nothing from the signed-out account is left in the notification shade.
+        try {
+            manager?.activeNotifications?.forEach {
+                if (it.notification.group == GROUP_KEY_UPDATES) manager.cancel(it.id)
+            }
+        } catch (_: Exception) {
+            // If we cannot list them, at least remove the group header below.
+        }
         manager?.cancel(SUMMARY_ID)
     }
     /**

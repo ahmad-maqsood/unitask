@@ -38,6 +38,30 @@ class ClassStartReceiver : BroadcastReceiver() {
         const val EXTRA_START_MILLIS = "extra_class_start_millis"
         const val GROUP_KEY_CLASSES = "com.example.CLASS_ALERTS"
         private const val SUMMARY_ID = 9904
+
+        /** The summary may outlive its last class notification by this much, so it never goes first. */
+        private const val SUMMARY_GRACE_MS = 1_000L
+
+        /**
+         * Android does not remove a group summary when its last class notification times out or is
+         * cancelled, so an empty "Class alerts" bar would stay behind until swiped away by hand.
+         * Call this right after cancelling a class notification: it removes the summary when no
+         * class notification is left. [removedIds] are the ones just cancelled (ignored even if they
+         * still show as active).
+         */
+        fun removeSummaryIfEmpty(context: Context, vararg removedIds: Int) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            try {
+                val anyClassLeft = nm.activeNotifications.any {
+                    it.id != SUMMARY_ID &&
+                        it.id !in removedIds &&
+                        it.notification.group == GROUP_KEY_CLASSES
+                }
+                if (!anyClassLeft) nm.cancel(SUMMARY_ID)
+            } catch (_: Exception) {
+                // If we cannot check, leave the summary alone.
+            }
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -187,16 +211,7 @@ class ClassStartReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         manager?.notify(notificationId, notification)
 
-        val summary = NotificationCompat.Builder(context, NotificationSound.channelId(context, CHANNEL_ID))
-            .setSmallIcon(R.drawable.ic_stat_unitask)
-            .setColor(AccentColors.notificationColor(context))
-            .setStyle(NotificationCompat.InboxStyle().setSummaryText(context.getString(R.string.notification_summary_class_alerts)))
-            .setGroup(GROUP_KEY_CLASSES)
-            .setGroupSummary(true)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .build()
-        manager?.notify(SUMMARY_ID, summary)
+        postSummary(context, manager, endMillis)
 
         // The class has started, so the "starts soon" notification is no longer needed.
         manager?.cancel(ClassReminderScheduler.soonNotificationIdFor(slot.id))
@@ -269,7 +284,33 @@ class ClassStartReceiver : BroadcastReceiver() {
         manager?.notify(notificationId, notification)
 
         // Class start alerts are not saved in the notification bell on purpose.
-        
+
+        postSummary(context, manager, startMillis)
+    }
+
+    /**
+     * Posts the "Class alerts" group summary. A timed-out notification does not clean up its group
+     * summary, so the summary gets a timeout of its own: it expires just after the last class
+     * notification in the group does. [childExpiresAt] is when the notification just posted expires.
+     */
+    private fun postSummary(context: Context, manager: NotificationManager?, childExpiresAt: Long) {
+        var lastExpiry = childExpiresAt
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                // Another class notification may still be showing and outlast this one.
+                manager?.activeNotifications?.forEach {
+                    if (it.id != SUMMARY_ID && it.notification.group == GROUP_KEY_CLASSES) {
+                        val timeout = it.notification.timeoutAfter
+                        if (timeout > 0L) lastExpiry = maxOf(lastExpiry, it.postTime + timeout)
+                    }
+                }
+            } catch (_: Exception) {
+                // If we cannot check, expire with the notification just posted.
+            }
+        }
+        val summaryTimeout = (lastExpiry - System.currentTimeMillis() + SUMMARY_GRACE_MS)
+            .coerceAtLeast(SUMMARY_GRACE_MS)
+
         val summary = NotificationCompat.Builder(context, NotificationSound.channelId(context, CHANNEL_ID))
             .setSmallIcon(R.drawable.ic_stat_unitask)
             .setColor(AccentColors.notificationColor(context))
@@ -278,6 +319,7 @@ class ClassStartReceiver : BroadcastReceiver() {
             .setGroupSummary(true)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
+            .setTimeoutAfter(summaryTimeout)
             .build()
         manager?.notify(SUMMARY_ID, summary)
     }

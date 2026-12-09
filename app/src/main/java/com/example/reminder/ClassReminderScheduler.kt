@@ -178,6 +178,12 @@ class ClassReminderScheduler(context: Context) {
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         manager?.cancel(notificationIdFor(slotId))
         manager?.cancel(soonNotificationIdFor(slotId))
+        // Android leaves an empty group summary behind, so remove it when no class alert is left.
+        ClassStartReceiver.removeSummaryIfEmpty(
+            appContext,
+            notificationIdFor(slotId),
+            soonNotificationIdFor(slotId)
+        )
     }
 
     private fun cancelAlarm(requestCode: Int, intent: Intent) {

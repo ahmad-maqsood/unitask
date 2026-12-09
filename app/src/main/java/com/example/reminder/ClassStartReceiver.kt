@@ -23,7 +23,6 @@ import com.example.util.TimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 /**
  * Fires when a class starts and shows "Class in progress". The notification counts down to the end
@@ -95,6 +94,8 @@ class ClassStartReceiver : BroadcastReceiver() {
     private suspend fun handle(context: Context, slotId: Long, startMillis: Long, isEarlyAlert: Boolean) {
         val database = AppDatabase.getDatabase(context)
         val scheduler = ClassReminderScheduler(context)
+        // This alarm has rung, so a re-set of the alarms must not bring it back.
+        scheduler.markFired(slotId, startMillis, isEarlyAlert)
 
         val slot = database.lectureSlotDao().getSlotById(slotId)
         if (slot == null || slot.isDeleted || slot.deletedAt > 0L) {
@@ -125,28 +126,12 @@ class ClassStartReceiver : BroadcastReceiver() {
         // Set next week's alarm first, so a problem below can never end the series.
         scheduler.scheduleStartAlarm(slot, maxOf(now, startMillis) + 1_000L)
 
-        val endMillis = classEndMillis(slot, startMillis)
+        val endMillis = ClassReminderScheduler.classEndMillis(slot, startMillis)
         if (now >= endMillis) return // the phone was off or asleep and the class is already over
         val occurrenceMillis = if (startMillis > 0L) startMillis else now
         if (!com.example.util.isSlotActive(context, slot, occurrenceMillis)) return
 
         postNotification(context, slot, course, endMillis, now)
-    }
-
-    private fun classEndMillis(slot: LectureSlot, startMillis: Long): Long {
-        val base = if (startMillis > 0L) startMillis else System.currentTimeMillis()
-        return Calendar.getInstance().apply {
-            timeInMillis = base
-            set(Calendar.HOUR_OF_DAY, slot.endHour)
-            set(Calendar.MINUTE, slot.endMinute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            val startTotal = slot.startHour * 60 + slot.startMinute
-            val endTotal = slot.endHour * 60 + slot.endMinute
-            if (endTotal <= startTotal) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
-        }.timeInMillis
     }
 
     /** "Class in progress" notification, shown when the class starts. */

@@ -159,7 +159,10 @@ class ClassStartReceiver : BroadcastReceiver() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            Log.w(TAG, "Class reminder skipped: notification permission is off")
+            return
+        }
 
         ensureChannel(context)
 
@@ -228,7 +231,10 @@ class ClassStartReceiver : BroadcastReceiver() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            Log.w(TAG, "Class reminder skipped: notification permission is off")
+            return
+        }
 
         ensureChannel(context)
 

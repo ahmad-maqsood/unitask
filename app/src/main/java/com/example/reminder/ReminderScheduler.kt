@@ -86,7 +86,7 @@ class ReminderScheduler(private val context: Context) {
                 }
             } catch (_: SecurityException) {
                 // Fallback to standard inexact alarm
-                am.set(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
             }
         }
     }

@@ -68,7 +68,7 @@ class RepeatRolloverReceiver : BroadcastReceiver() {
                     am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
                 }
             } catch (_: SecurityException) {
-                am.set(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pendingIntent)
             }
         }
 

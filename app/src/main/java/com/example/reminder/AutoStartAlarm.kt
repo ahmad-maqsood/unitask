@@ -42,7 +42,7 @@ class AutoStartAlarm(private val context: Context) : AutoStartAlarmHook {
                 }
             } catch (_: SecurityException) {
                 // Fall back to a standard inexact alarm.
-                am.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
             }
         }
     }

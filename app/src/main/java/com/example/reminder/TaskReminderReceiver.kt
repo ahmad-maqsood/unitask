@@ -532,7 +532,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
                 am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, silencePending)
             }
         } catch (_: SecurityException) {
-            am.set(AlarmManager.RTC_WAKEUP, triggerAt, silencePending)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, silencePending)
         }
     }
 

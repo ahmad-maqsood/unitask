@@ -500,7 +500,8 @@ private fun signOut(
             // it afterwards made them take it for a short glitch and keep showing the person as signed in.
             com.example.util.AuthStorage.setLastUid(context, null)
             try { SupabaseProvider.client.auth.signOut(SignOutScope.LOCAL) } catch (e: Exception) { Log.e("Auth", "Supabase sign-out failed", e) }
-            com.example.data.groups.GroupRepository.clearCache(context)
+            // Same group cleanup as deleting the account (alarms, notifications, caches, pending ticks).
+            com.example.util.clearGroupDataForSignOut(context)
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
         } catch (e: Exception) {
             Log.e("Auth", "Failed to clear credential state", e)

@@ -34,6 +34,7 @@ import com.example.util.currentSupabaseUid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class TaskReminderReceiver : BroadcastReceiver() {
 
@@ -57,6 +58,9 @@ class TaskReminderReceiver : BroadcastReceiver() {
         const val EXTRA_GROUP_TASK_ID = "extra_group_task_id"
         const val GROUP_KEY_DEADLINES = "com.example.DEADLINE_REMINDERS"
         private const val SUMMARY_ID = 9903
+
+        /** Longest a group "Mark as Done" tap waits for the sign-in and the server. */
+        private const val GROUP_DONE_BUDGET_MILLIS = 8_000L
 
         /**
          * Android does not remove a group summary when its last reminder is removed, so the empty
@@ -133,10 +137,16 @@ class TaskReminderReceiver : BroadcastReceiver() {
                         val uid = currentSupabaseUid() ?: AuthStorage.getLastUid(context).orEmpty()
                         if (uid.isNotBlank()) {
                             val repo = Repositories.group(context)
-                            repo.setTaskDone(uid, groupId, taskId, isDone = true)
-                            // setTaskDone sends in the background. Wait here, or the phone may stop
-                            // the app before the tick reaches the server.
-                            repo.flushPendingDone()
+                            // A receiver may only work for a short time, so stop waiting after the
+                            // budget. A tick that did not get through stays saved on the phone and
+                            // is sent the next time the app is online.
+                            withTimeoutOrNull(GROUP_DONE_BUDGET_MILLIS) {
+                                repo.setTaskDone(uid, groupId, taskId, isDone = true)
+                                // setTaskDone sends in the background. Wait here, or the phone may stop
+                                // the app before the tick reaches the server. Sending waits for the
+                                // saved sign-in first (see GroupRepository.pushDone).
+                                repo.flushPendingDone()
+                            }
                         }
                         GroupReminderScheduler(context).cancel(groupId, taskId)
                     } catch (e: Exception) {

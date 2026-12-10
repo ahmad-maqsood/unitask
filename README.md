@@ -22,7 +22,7 @@ No advertising. No tracking.
 [![Release](https://img.shields.io/github/v/release/ahmad-maqsood/unitask?style=flat-square&color=4F46E5)](https://github.com/ahmad-maqsood/unitask/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ahmad-maqsood/unitask/total?style=flat-square&color=0D9488)](https://github.com/ahmad-maqsood/unitask/releases)
 [![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://www.android.com/)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Backend](https://img.shields.io/badge/backend-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Security scanning](https://img.shields.io/badge/security-scanning%20enabled-0D9488?style=flat-square&logo=github)](docs/SECURITY_SCANNING.md)
@@ -147,12 +147,12 @@ Reminders, backup and account options, one section at a time.
 
 ### Themes
 
-UniTask follows the system theme or can be set to light or dark, with ten accent colours chosen in Settings.
+UniTask follows the system theme or can be set to light or dark, with eleven accent colours chosen in Settings.
 
 <table align="center">
   <tr>
     <td align="center" valign="top"><a href="docs/screenshots/theme_dark.jpg"><img src="docs/screenshots/theme_dark.jpg" width="220" alt="Dark theme" /></a><br/><sub><b>Dark theme</b><br/>Deadlines in dark mode</sub></td>
-    <td align="center" valign="top"><a href="docs/screenshots/theme_accent.jpg"><img src="docs/screenshots/theme_accent.jpg" width="220" alt="Accent colours" /></a><br/><sub><b>Accent colours</b><br/>Ten accent colours, shown here in Rose</sub></td>
+    <td align="center" valign="top"><a href="docs/screenshots/theme_accent.jpg"><img src="docs/screenshots/theme_accent.jpg" width="220" alt="Accent colours" /></a><br/><sub><b>Accent colours</b><br/>Eleven accent colours, shown here in Rose</sub></td>
   </tr>
 </table>
 
@@ -320,9 +320,9 @@ flowchart LR
 | Home-screen widget | Jetpack Glance |
 | Local data | Room 2.8.5 with explicit migrations |
 | Cloud | Supabase (`supabase-kt` 3.9.0): Auth with Google sign-in, PostgREST and Realtime |
-| Networking | Ktor 3.6.1 |
+| Networking | Ktor 3.6.2 |
 | Background work | `AlarmManager` for exact reminders, `WorkManager` for periodic sync and announcement polling |
-| Build | Android Gradle Plugin 9.5.1, Gradle 9.9.0 (Kotlin DSL), version catalog, KSP, minimum SDK 24, target SDK 36 |
+| Build | Android Gradle Plugin 9.5.3, Gradle 9.9.3 (Kotlin DSL), version catalog, KSP, minimum SDK 24, target SDK 36 |
 | Website | Firebase Hosting serves the privacy policy, terms and the group invite page (`unitask-site/`), deployed by GitHub Actions |
 | Continuous integration | GitHub Actions builds the signed release APK, runs unit tests, lint and instrumented UI tests, and scans the code with CodeQL, mobsfscan and OpenSSF Scorecard |
 

@@ -9,6 +9,7 @@ import com.example.R
 import com.example.data.local.computeDeadlineMillis
 import com.example.reminder.GroupTaskProcessor
 import com.example.util.SupabaseProvider
+import com.example.util.awaitSavedSession
 import com.example.util.currentSupabaseUid
 import com.example.util.runLogged
 import com.example.util.AppVisibility
@@ -961,6 +962,10 @@ class GroupRepository(private val context: Context) {
     /** Sends one done tick or untick to Supabase. True when the server accepted it. */
     private suspend fun pushDone(myUid: String, groupId: String, taskId: String, isDone: Boolean): Boolean {
         return try {
+            // When the app was started from nothing (for example by "Mark as Done" on a notification
+            // that waited for hours), the saved sign-in is not read yet. Without it the server sees
+            // no user and refuses the tick, so wait for it first. Returns at once when already read.
+            awaitSavedSession()
             if (isDone) {
                 SupabaseProvider.client.postgrest["group_done"].upsert(
                     GroupDoneRow(userId = myUid, groupId = groupId, taskId = taskId)

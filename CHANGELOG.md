@@ -2,6 +2,26 @@
 
 All notable changes to UniTask are documented in this file.
 
+## [5.0.0] - 11-12-2026
+[Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v5.0.0)
+
+### Fixed
+- Resolved an issue where the "Class alerts" notification group header persisted in the tray after all individual alerts were cancelled.
+- Updated alarm schedulers to use `setAndAllowWhileIdle` to ensure reminders trigger correctly during device idle or battery-saver modes.
+- Fixed a bug where late class alarms could be incorrectly replaced by the following week's schedule.
+- Fixed an issue where cancelling an announcement notification removed the entire group summary prematurely.
+- Resolved a bug where signing out failed to remove all "Group updates" notifications.
+- Fixed a non-functional sign-out button by ensuring the user ID is cleared before session status checks.
+- Fixed an issue where tapping "Mark as Done" on old group task notifications failed due to premature syncing; the app now waits for session initialization.
+- Resolved an issue where "Mark as Done" on a notification for a repeating task could incorrectly complete the current day's instance if the notification was from a previous round.
+
+### Developer & project maintenance
+- Added logging for class reminders skipped due to missing notification permissions.
+- Unified session logic across `MainViewModel` and `GroupsViewModel` for consistent behavior during screen locks or offline states.
+- Standardized group data cleanup during sign-out to match account deletion behavior.
+- Improved CI build stability by configuring Gradle to use Google's Maven Central mirror and increasing retry counts for dependency downloads.
+- Updated official contact email address across the website, privacy policy, and terms of use.
+
 ## [4.9.5] - 06-12-2026
 [Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v4.9.5)
 

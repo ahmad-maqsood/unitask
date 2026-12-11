@@ -23,7 +23,12 @@ import com.example.R
 import com.example.Repositories
 import com.example.data.local.AppDatabase
 import com.example.data.local.ReminderOption
+import com.example.data.local.RepeatRule
+import com.example.data.local.TaskItem
 import com.example.data.local.TaskStatus
+import com.example.data.local.deadlineMillis
+import com.example.data.local.repeat
+import com.example.data.local.startOfLocalDay
 import com.example.ui.screens.groupTaskItemId
 import com.example.ui.theme.AccentColors
 import com.example.util.AuthStorage
@@ -52,6 +57,12 @@ class TaskReminderReceiver : BroadcastReceiver() {
         const val EXTRA_REMINDER_OPTION = "extra_reminder_option"
         const val EXTRA_PRIORITY = "extra_priority"
         const val EXTRA_TRIGGER_AT = "extra_trigger_at"
+        /**
+         * The deadline of the copy of the task that this reminder was made for. A repeating task gets
+         * a new deadline every round, so this tells "Mark as Done" which round the notification is
+         * about. 0 (missing) on notifications from older app versions.
+         */
+        const val EXTRA_DEADLINE_AT = "extra_deadline_at"
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
         const val EXTRA_IS_MY_TASK = "extra_is_my_task"
         const val EXTRA_GROUP_ID = "extra_group_id"
@@ -61,6 +72,30 @@ class TaskReminderReceiver : BroadcastReceiver() {
 
         /** Longest a group "Mark as Done" tap waits for the sign-in and the server. */
         private const val GROUP_DONE_BUDGET_MILLIS = 8_000L
+
+        /**
+         * True when a reminder belongs to an EARLIER round of a repeating task, so tapping its
+         * "Mark as Done" must not finish the task's current round.
+         *
+         * Example: a daily task at 9 PM is not ticked. At midnight it moves on to today's copy, but
+         * yesterday's notification (with its button) is still in the tray. Tapping Done on it the next
+         * morning used to complete today's copy.
+         *
+         * [notificationDeadlineMillis] is the deadline the notification was made for (0 = unknown, as on
+         * notifications made by older app versions, which keep the old behaviour).
+         */
+        fun isEarlierRound(task: TaskItem, notificationDeadlineMillis: Long, nowMillis: Long): Boolean {
+            if (task.repeat == RepeatRule.NONE || notificationDeadlineMillis <= 0L) return false
+            // The task has already moved on to a later date.
+            if (task.deadlineMillis > notificationDeadlineMillis) return true
+            // Daily and weekday copies are replaced at midnight (see rolloverCompletedRepeatingTasks), so
+            // an open copy from an earlier day is already gone, even if that rollover has not run yet.
+            // Weekly, monthly and yearly tasks stay visible and Overdue, so Done is still right for them.
+            val replacedAtMidnight = task.repeat == RepeatRule.DAILY || task.repeat == RepeatRule.WEEKDAYS
+            return replacedAtMidnight &&
+                task.status != TaskStatus.COMPLETED &&
+                notificationDeadlineMillis < startOfLocalDay(nowMillis)
+        }
 
         /**
          * Android does not remove a group summary when its last reminder is removed, so the empty
@@ -95,13 +130,21 @@ class TaskReminderReceiver : BroadcastReceiver() {
                 removeSummaryIfEmpty(context, notifId)
             }
             if (taskId > 0L) {
+                val notificationDeadline = intent.getLongExtra(EXTRA_DEADLINE_AT, 0L)
                 val pending = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
                         val doneAt = System.currentTimeMillis()
+                        val task = db.taskDao().getTaskById(taskId)
+                        // This notification is from an earlier round of a repeating task (for example
+                        // yesterday's 9 PM reminder). Do not finish today's copy with it.
+                        if (task != null && isEarlierRound(task, notificationDeadline, doneAt)) {
+                            toastOnMain(context, context.getString(R.string.reminder_done_earlier_round))
+                            return@launch
+                        }
                         // Progress history: log the tick once, before the database write.
-                        if (db.taskDao().getTaskById(taskId)?.status != TaskStatus.COMPLETED) {
+                        if (task?.status != TaskStatus.COMPLETED) {
                             CompletionLog.record(context, taskId, doneAt)
                         }
                         db.taskDao().updateStatusAndCompletedAt(taskId, TaskStatus.COMPLETED, doneAt)
@@ -191,7 +234,9 @@ class TaskReminderReceiver : BroadcastReceiver() {
                             dueInfo = intent.getStringExtra(EXTRA_DUE_INFO).orEmpty(),
                             priority = intent.getStringExtra(EXTRA_PRIORITY).orEmpty(),
                             groupId = snoozeGroupId,
-                            groupTaskId = snoozeGroupTaskId
+                            groupTaskId = snoozeGroupTaskId,
+                            // Keeps "Mark as Done" on the snoozed reminder tied to the same round.
+                            deadlineAt = intent.getLongExtra(EXTRA_DEADLINE_AT, 0L)
                         )
                     )
                 } else {
@@ -391,6 +436,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
             val markDoneIntent = Intent(context, TaskReminderReceiver::class.java).apply {
                 action = ACTION_MARK_TASK_DONE
                 putExtra(EXTRA_TASK_ID, taskId)
+                putExtra(EXTRA_DEADLINE_AT, intent.getLongExtra(EXTRA_DEADLINE_AT, 0L))
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             }
             val markDonePending = PendingIntent.getBroadcast(

@@ -38,7 +38,9 @@ object SnoozeStore {
         val dueInfo: String,
         val priority: String,
         val groupId: String = "",
-        val groupTaskId: String = ""
+        val groupTaskId: String = "",
+        /** Deadline of the round of the task this snooze is for (0 = unknown). See TaskReminderReceiver.EXTRA_DEADLINE_AT. */
+        val deadlineAt: Long = 0L
     ) {
         val notificationId: Int get() = "SNOOZE_$key".hashCode()
 
@@ -52,6 +54,7 @@ object SnoozeStore {
             // Gives the notification its own tap target (the receiver builds a request code from this).
             putExtra(TaskReminderReceiver.EXTRA_REMINDER_OPTION, "SNOOZE_$key")
             putExtra(ReminderSnooze.EXTRA_SNOOZE_KEY, key)
+            if (deadlineAt > 0L) putExtra(TaskReminderReceiver.EXTRA_DEADLINE_AT, deadlineAt)
             if (groupId.isNotBlank()) putExtra(TaskReminderReceiver.EXTRA_GROUP_ID, groupId)
             if (groupTaskId.isNotBlank()) putExtra(TaskReminderReceiver.EXTRA_GROUP_TASK_ID, groupTaskId)
         }
@@ -75,6 +78,7 @@ object SnoozeStore {
         .put("priority", e.priority)
         .put("groupId", e.groupId)
         .put("groupTaskId", e.groupTaskId)
+        .put("deadlineAt", e.deadlineAt)
         .toString()
 
     private fun entryFrom(json: String): Entry? = try {
@@ -88,7 +92,9 @@ object SnoozeStore {
             dueInfo = o.optString("dueInfo"),
             priority = o.optString("priority"),
             groupId = o.optString("groupId"),
-            groupTaskId = o.optString("groupTaskId")
+            groupTaskId = o.optString("groupTaskId"),
+            // Snoozes saved by older app versions have no deadline: 0 keeps the old behaviour.
+            deadlineAt = o.optLong("deadlineAt", 0L)
         )
     } catch (_: Exception) {
         null

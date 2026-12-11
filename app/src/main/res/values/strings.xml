@@ -350,6 +350,7 @@
     <string name="drive_time_today">Today %1$s</string>
     <string name="drive_time_yesterday">Yesterday %1$s</string>
     <string name="reminder_could_not_mark_done">Could not mark the task as done</string>
+    <string name="reminder_done_earlier_round">That reminder was for an earlier day, so today\'s task was left as it is</string>
     <!-- Backup summaries: "8 courses, 1 task, 2 notes" (Drive and backup file) -->
     <string name="counts_separator">", "</string>
     <plurals name="counts_courses">

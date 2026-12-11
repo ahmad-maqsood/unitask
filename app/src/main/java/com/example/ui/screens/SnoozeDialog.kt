@@ -101,7 +101,8 @@ private fun buildSnoozeEntry(
         dueInfo = dueInfo,
         priority = task.priority.name,
         groupId = groupEntry?.task?.groupId.orEmpty(),
-        groupTaskId = groupEntry?.task?.id.orEmpty()
+        groupTaskId = groupEntry?.task?.id.orEmpty(),
+        deadlineAt = if (groupEntry == null) task.deadlineMillis else 0L
     )
 }
 

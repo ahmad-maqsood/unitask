@@ -94,6 +94,22 @@ class SnoozeTest {
     }
 
     @Test
+    fun aSnoozeRemembersWhichRoundOfTheTaskItIsFor() {
+        val deadline = System.currentTimeMillis() + hour
+        SnoozeStore.set(context, entry(5L, System.currentTimeMillis() + hour).copy(deadlineAt = deadline))
+        val saved = SnoozeStore.entries(context).single { it.key == 5L }
+        assertEquals(deadline, saved.deadlineAt)
+        // The reminder that comes back carries it, so "Mark as Done" on it knows its round.
+        assertEquals(deadline, saved.toIntent().getLongExtra(TaskReminderReceiver.EXTRA_DEADLINE_AT, 0L))
+    }
+
+    @Test
+    fun aSnoozeWithoutADeadlineAddsNoDeadlineExtra() {
+        // Snoozes saved by older app versions have no deadline.
+        assertFalse(entry(5L, 1L).toIntent().hasExtra(TaskReminderReceiver.EXTRA_DEADLINE_AT))
+    }
+
+    @Test
     fun choicesStopBeforeTheDeadline() {
         val now = Calendar.getInstance().apply {
             set(2026, Calendar.NOVEMBER, 3, 14, 0, 0)

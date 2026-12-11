@@ -126,6 +126,8 @@ class ReminderScheduler(private val context: Context) {
         putExtra(TaskReminderReceiver.EXTRA_REMINDER_LABEL, option.label)
         putExtra(TaskReminderReceiver.EXTRA_REMINDER_OPTION, option.name)
         putExtra(TaskReminderReceiver.EXTRA_TRIGGER_AT, triggerTime)
+        // Which round of the task this reminder is for (a repeating task gets a new deadline each round).
+        putExtra(TaskReminderReceiver.EXTRA_DEADLINE_AT, calculateDeadlineMillis(task))
         putExtra(TaskReminderReceiver.EXTRA_PRIORITY, task.priority.name)
         putExtra(
             TaskReminderReceiver.EXTRA_DUE_INFO,

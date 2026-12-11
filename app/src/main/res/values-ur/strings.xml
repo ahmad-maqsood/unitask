@@ -324,6 +324,7 @@
     <string name="drive_time_today">آج %1$s</string>
     <string name="drive_time_yesterday">گزشتہ کل %1$s</string>
     <string name="reminder_could_not_mark_done">ٹاسک کو مکمل نشان زد نہیں کیا جا سکا</string>
+    <string name="reminder_done_earlier_round">یہ یاد دہانی پچھلے دن کی تھی، اس لیے آج کا ٹاسک جیسا تھا ویسا ہی رکھا گیا</string>
     <string name="counts_separator">"، "</string>
     <plurals name="counts_courses">
         <item quantity="one">%d کورس</item>

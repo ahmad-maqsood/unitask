@@ -20,8 +20,8 @@ android {
     applicationId = "com.aistudio.unitask.zrvqk"
     minSdk = 24
     targetSdk = 36
-    versionCode = 31
-    versionName = "4.9.5"
+    versionCode = 32
+    versionName = "5.0.0"
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"532041682564-hm7328k6empdkip9ldoml916klqrdcjb.apps.googleusercontent.com\"")
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

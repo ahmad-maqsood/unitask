@@ -13,8 +13,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "lucide-react": "^1.87.0",
-    "motion": "^15.0.1",
+    "lucide-react": "^1.90.0",
+    "motion": "^15.0.2",
     "react": "^19.0.1",
     "react-dom": "^19.0.1"
   },
@@ -26,6 +26,6 @@
     "sharp": "^0.35.6",
     "tailwindcss": "^4.1.11",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   }
 }

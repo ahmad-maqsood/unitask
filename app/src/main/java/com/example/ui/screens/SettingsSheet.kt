@@ -118,7 +118,7 @@ import com.example.ui.theme.AccentTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-internal const val SITE_URL = "https://ahmad-maqsood.github.io/unitask/"
+internal const val SITE_URL = "https://unitask.qd.je/"
 private const val DEVELOPER_URL = "https://github.com/ahmad-maqsood"
 private const val SOURCE_CODE_URL = "https://github.com/ahmad-maqsood/unitask"
 private const val LATEST_RELEASE_URL = "https://github.com/ahmad-maqsood/unitask/releases/latest"
@@ -627,7 +627,7 @@ fun SettingsButton(
                                     SettingsRow(
                                         icon = Icons.Default.Language,
                                         title = stringResource(R.string.settings_website),
-                                        subtitle = "ahmad-maqsood.github.io/unitask",
+                                        subtitle = "unitask.qd.je",
                                         onClick = {
                                             try {
                                                 context.startActivity(Intent(Intent.ACTION_VIEW, SITE_URL.toUri()))

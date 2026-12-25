@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'website/**'
+      - '.github/workflows/deploy-pages.yml'
   release:
     types:
       - published
@@ -51,30 +52,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Determine base path
-        id: base_path
-        shell: bash
-        env:
-          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
-          REPO_NAME: ${{ github.event.repository.name }}
-        run: |
-          if [ -n "$CUSTOM_DOMAIN" ]; then
-            echo "value=/" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=/${REPO_NAME}/" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Sync assets and build site
         env:
-          VITE_BASE_PATH: ${{ steps.base_path.outputs.value }}
+          # The site is served from the root of unitask.qd.je (set in Settings > Pages).
+          VITE_BASE_PATH: /
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run build:github
-
-      - name: Write CNAME for custom domain
-        if: ${{ vars.CUSTOM_DOMAIN != '' }}
-        env:
-          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
-        run: printf '%s\n' "$CUSTOM_DOMAIN" > dist/CNAME
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5

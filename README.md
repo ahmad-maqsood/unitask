@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **This repository is archived as of December 2026.** UniTask is no longer maintained: there will be no new releases, bug fixes, security updates or support, and issues and pull requests are not accepted. The [latest release](https://github.com/ahmad-maqsood/unitask/releases/latest) and the source code stay available under the [MIT License](LICENSE). Study groups rely on a hosted server that may stop working.
+
 <div align="center">
 
 <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" width="96" alt="UniTask icon" />
@@ -430,13 +433,9 @@ More technical details, such as size limits and what a restore does exactly, are
 
 ## Support
 
-- **Report a problem:** in the app, open **Settings, Report a problem**, or use the [form](https://docs.google.com/forms/d/e/1FAIpQLSdJpx67ioTDiYOvbntGTh-5AGFb213DFMJNitEl12MYYZSYNw/viewform). No GitHub account is needed.
-- **Request a feature:** use **Settings, Request a feature** in the app.
-- **Bugs and ideas:** [open an issue](https://github.com/ahmad-maqsood/unitask/issues/new/choose).
-- **Security issues:** please do not use a public issue. See [SECURITY.md](SECURITY.md).
-- **Release notes:** see the [changelog](CHANGELOG.md).
+UniTask is archived and no longer supported. Bug reports, feature requests, security reports and pull requests are not being accepted or answered, including those sent from inside the app. You are free to fork the project under the [MIT License](LICENSE).
 
-UniTask is a personal project, but community contributions and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Past changes are listed in the [changelog](CHANGELOG.md).
 
 ## License
 

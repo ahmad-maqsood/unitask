@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { AppearanceSection } from './components/AppearanceSection';
+import { ArchiveNotice } from './components/ArchiveNotice';
 import { ArchitecturePrivacy } from './components/ArchitecturePrivacy';
 import { CapabilitiesBento } from './components/CapabilitiesBento';
 import { DownloadSection } from './components/DownloadSection';
@@ -84,6 +85,8 @@ export default function App() {
         >
           Skip to main content
         </a>
+
+        <ArchiveNotice />
 
         <Navbar
           version={release.tagName}

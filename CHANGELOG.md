@@ -2,6 +2,8 @@
 
 All notable changes to UniTask are documented in this file.
 
+> The project was archived in December 2026. No further releases are planned; 5.0.0 is the final version.
+
 ## [5.0.0] - 11-12-2026
 [Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v5.0.0)
 

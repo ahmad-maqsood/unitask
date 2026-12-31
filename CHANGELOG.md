@@ -4,6 +4,17 @@ All notable changes to UniTask are documented in this file.
 
 > The project was archived in December 2026. No further releases are planned; 5.0.0 is the final version.
 
+## [5.0.1] - 31-12-2026
+[Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v5.0.1)
+
+### Fixed
+- Resolved an issue where website assets failed to load on the custom domain by updating the deployment base path.
+
+### Developer & project maintenance
+- Added official project archival notices to the README, documentation, and project websites.
+- Updated in-app and documentation links to point to the new custom domain: https://unitask.qd.je/.
+- Performed maintenance updates including Gradle wrapper 9.9.4, KSP 2.3.16, Ktor 3.6.3, and various Android/website dependencies.
+
 ## [5.0.0] - 11-12-2026
 [Download APK](https://github.com/ahmad-maqsood/unitask/releases/tag/v5.0.0)
 
